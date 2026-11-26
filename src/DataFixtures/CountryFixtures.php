@@ -11,14 +11,12 @@ class CountryFixtures extends Fixture implements OrderedFixtureInterface
 {
     public function load(ObjectManager $manager): void
     {
-        // for ($i = 0; $i < 3; $i++) {
         $country = new Country();
         $country->setName('Germany');
         $manager->persist($country);
 
         $this->addReference('country', $country);
 
-        // }
         $manager->flush();
     }
 
