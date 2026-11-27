@@ -83,6 +83,7 @@ final class AddressResource
 
     #[Groups(['address:read', 'address:write', 'customer:read', 'customer:write'])]
     #[Assert\NotNull(message: 'An address without a city cannot be created')]
+    #[ApiProperty(description: 'IRI of a city, as shown in "@id" by GET /api/cities.', example: '/api/cities/1')]
     #[Map(if: new IsNotNull())]
     public ?City $city = null;
 }
