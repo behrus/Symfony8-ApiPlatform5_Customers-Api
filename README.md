@@ -105,6 +105,8 @@ Headers for a REST client:
 
 Every user also has `ROLE_USER`. The voter (`src/Security/Voter/CustomerVoter.php`) keeps the delete rule in one place instead of in the entity.
 
+A user needs a valid and unique `email`. `roles` is a list without duplicates and may contain only `ROLE_USER` and `ROLE_ADMIN` (`422` otherwise).
+
 ## Behaviour of the endpoints
 
 - **Customer and Address are DTO resources** (`src/ApiResource`); the Doctrine entities only store data. `symfony/object-mapper` maps between them, and API Platform's Doctrine providers still read the entities, so the filters and the soft-delete query extension apply as before.
