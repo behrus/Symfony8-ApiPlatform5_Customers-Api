@@ -82,7 +82,7 @@ The demo tokens come from `src/DataFixtures/UserFixtures.php` and are public. Us
 
 ## Authentication and authorisation
 
-Every request needs the header `x-api-key: <token>`. The `ApiTokenAuthenticator` (`src/Security`) looks up the user of the token. Without a valid token the API answers `401`.
+Every request needs the header `x-api-key: <token>`. The `ApiTokenAuthenticator` (`src/Security`) looks up the user of the token. Without a valid token the API answers `401`. The API is stateless: it keeps no session and sets no session cookie, so a deleted token stops working with the next request.
 
 Headers for a REST client:
 
