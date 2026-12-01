@@ -80,6 +80,8 @@ final class AddressResource
     // Only checked on /api/addresses: inside POST /api/customers the customer is the one being created.
     #[Groups(['address:read', 'address:write', 'customer:read'])]
     #[Assert\NotNull(message: 'An address without a customer cannot be created', groups: ['address:standalone'])]
+    // A link only: without this, the shared group "customer:write" also allows an embedded customer object.
+    #[ApiProperty(description: 'IRI of a customer, as shown in "@id" by GET /api/customers.', writableLink: false, example: '/api/customers/1')]
     #[Map(if: new IsNotNull())]
     public ?CustomerResource $customer = null;
 

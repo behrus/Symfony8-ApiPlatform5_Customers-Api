@@ -155,6 +155,58 @@ class AddressTest extends ApiTestCase
     }
 
     /**
+     * "customer" is a link: an embedded object is refused, whether or not it names an existing customer.
+     * "{own}" is the IRI of the customer who owns the address, "{other}" that of another customer.
+     *
+     * @param array<string, string> $customer
+     */
+    #[DataProvider('embeddedCustomers')]
+    public function testEmbeddedCustomerIsRejected(string $method, array $customer): void
+    {
+        $id = $this->addressIdOf('Bernd Schmitt');
+        $before = $this->databaseContent();
+        $ownId = $before['address'][$id]['customer_id'];
+        $replacements = [
+            '{own}' => '/api/customers/'.$ownId,
+            '{other}' => '/api/customers/'.$this->idOf(Customer::class, 'Anna Schmidt'),
+        ];
+        $customer = array_map(static fn (string $value): string => strtr($value, $replacements), $customer);
+        $address = [
+            'street' => 'Neue Straße',
+            'streetnumber' => '42',
+            'zipcode' => '54321',
+            'city' => '/api/cities/'.$this->idOf(City::class, 'Berlin'),
+        ];
+
+        $response = $this->client->request($method, 'POST' === $method ? '/api/addresses' : '/api/addresses/'.$id, [
+            'headers' => $this->headers('test@example.com') + [
+                'Content-Type' => 'PATCH' === $method ? 'application/merge-patch+json' : 'application/ld+json',
+            ],
+            'json' => ('PATCH' === $method ? [] : $address) + ['customer' => $customer],
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSame(['customer'], array_column($response->toArray(false)['violations'], 'propertyPath'));
+        $this->assertSame($before, $this->databaseContent());
+    }
+
+    /**
+     * @return array<string, array{string, array<string, string>}>
+     */
+    public static function embeddedCustomers(): array
+    {
+        $fields = ['name' => 'Embedded', 'email' => 'embedded@example.com', 'phone' => '999'];
+
+        return [
+            'POST with a new customer' => ['POST', $fields],
+            'POST with invalid values' => ['POST', ['name' => '', 'email' => 'not-an-email', 'phone' => '']],
+            'POST with an existing @id and changed fields' => ['POST', ['@id' => '{own}'] + $fields],
+            'PUT with the @id of another customer and changed fields' => ['PUT', ['@id' => '{other}'] + $fields],
+            'PATCH with the own @id and changed fields' => ['PATCH', ['@id' => '{own}'] + $fields],
+        ];
+    }
+
+    /**
      * The first address of a customer. "Bernd Schmitt" has two, so one must stay untouched.
      */
     private function addressIdOf(string $customerName): int
