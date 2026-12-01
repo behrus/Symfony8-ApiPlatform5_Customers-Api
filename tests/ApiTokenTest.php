@@ -106,6 +106,36 @@ class ApiTokenTest extends ApiTestCase
         $this->assertResponseStatusCodeSame(401);
     }
 
+    public function testNoSessionCookieIsSet(): void
+    {
+        $response = $this->client->request('GET', '/api/countries', [
+            'headers' => $this->headers('test@example.com'),
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertArrayNotHasKey('set-cookie', $response->getHeaders());
+    }
+
+    public function testEarlierRequestDoesNotAuthenticateTheNextOne(): void
+    {
+        $this->client->request('GET', '/api/countries', [
+            'headers' => $this->headers('test@example.com'),
+        ]);
+        $this->assertResponseIsSuccessful();
+
+        // Revoked without a second request: an admin request would replace the client's cookies.
+        $apiToken = $this->entityManager->getRepository(ApiToken::class)->findOneBy(['tokenHash' => ApiToken::hash(UserFixtures::API_TOKEN)]);
+        $this->entityManager->remove($apiToken);
+        $this->entityManager->flush();
+
+        // No x-api-key header: only what the client kept from the first request.
+        $this->client->request('GET', '/api/countries', [
+            'headers' => ['Accept' => 'application/ld+json'],
+        ]);
+
+        $this->assertResponseStatusCodeSame(401);
+    }
+
     /**
      * @return array<string, string>
      */

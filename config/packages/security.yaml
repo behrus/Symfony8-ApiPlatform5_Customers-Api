@@ -17,7 +17,8 @@ security:
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
         main:
-            lazy: true
+            # No session: every request must send the x-api-key header, so a deleted token stops working at once.
+            stateless: true
             provider: app_user_provider
             custom_authenticator: App\Security\ApiTokenAuthenticator
 
