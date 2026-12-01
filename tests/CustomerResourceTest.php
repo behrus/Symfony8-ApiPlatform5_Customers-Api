@@ -14,6 +14,7 @@ use App\Tests\Support\FindsFixtureIds;
 use Doctrine\ORM\EntityManagerInterface;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -165,6 +166,52 @@ class CustomerResourceTest extends ApiTestCase
             $customer = $this->entityManager->getRepository(Customer::class)->findOneBy(['email' => $data['email']]);
             $this->assertCount(0, $customer->getAddress());
         }
+    }
+
+    /**
+     * @param array<string, string|null> $changes null removes the field
+     */
+    #[DataProvider('invalidNestedAddresses')]
+    public function testCreateWithInvalidNestedAddressSavesNothing(array $changes, string $propertyPath): void
+    {
+        $cityId = $this->idOf(City::class, 'Berlin');
+        $invalid = array_filter(
+            array_merge($this->addressData('Zweite Straße', $cityId), $changes),
+            static fn (?string $value): bool => null !== $value,
+        );
+        $customers = $this->entityManager->getRepository(Customer::class)->count([]);
+        $addresses = $this->entityManager->getRepository(Address::class)->count([]);
+
+        $response = $this->client->request('POST', '/api/customers', [
+            'headers' => $this->headers() + ['Content-Type' => 'application/ld+json'],
+            'json' => [
+                'name' => 'Invalid Address',
+                'email' => 'invalid-address@example.com',
+                'phone' => '123456',
+                'address' => [$this->addressData('Erste Straße', $cityId), $invalid],
+            ],
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
+        // Exactly one violation: for example, a nested address must not require a customer.
+        $this->assertSame([$propertyPath], array_column($response->toArray(false)['violations'], 'propertyPath'));
+        /** @var InMemoryTransport $transport */
+        $transport = static::getContainer()->get('messenger.transport.async');
+        $this->assertCount(0, $transport->getSent());
+        $this->entityManager->clear();
+        $this->assertSame($customers, $this->entityManager->getRepository(Customer::class)->count([]));
+        $this->assertSame($addresses, $this->entityManager->getRepository(Address::class)->count([]));
+    }
+
+    /**
+     * @return array<string, array{array<string, string|null>, string}>
+     */
+    public static function invalidNestedAddresses(): array
+    {
+        return [
+            'zipcode with letters' => [['zipcode' => 'abcde'], 'address[1].zipcode'],
+            'without a city' => [['city' => null], 'address[1].city'],
+        ];
     }
 
     public function testPutAndPatchIgnoreAddressesAndKeepTheExistingOnes(): void
