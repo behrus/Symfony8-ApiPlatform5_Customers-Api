@@ -7,10 +7,11 @@ services:
       args:
         UID: ${UID:-1000}
         GID: ${GID:-1000}
+    # Only reachable from this computer: the app runs in dev mode and the demo tokens are public.
     ports:
-      - "8080:80"
-      - "8443:443"
-      - "8443:443/udp"
+      - "127.0.0.1:8080:80"
+      - "127.0.0.1:8443:443"
+      - "127.0.0.1:8443:443/udp"
     volumes:
       - .:/app
       - caddy_data:/data
