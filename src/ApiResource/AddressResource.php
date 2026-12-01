@@ -56,15 +56,17 @@ final class AddressResource
 
     #[Groups(['address:read', 'address:write', 'customer:read', 'customer:write'])]
     #[Assert\NotBlank]
+    #[Assert\Length(max: 100)]
     public string $street = '';
 
     #[Groups(['address:read', 'address:write', 'customer:read', 'customer:write'])]
     #[Assert\NotBlank]
+    #[Assert\Length(max: 5)]
     public string $streetnumber = '';
 
     #[Groups(['address:read', 'address:write', 'customer:read', 'customer:write'])]
     #[Assert\NotBlank]
-    #[Assert\Regex('/^\d{5}$/', message: 'Postal code must have exactly 5 digits')]
+    #[Assert\Regex('/^\d{5}\z/', message: 'Postal code must have exactly 5 digits')]
     public string $zipcode = '';
 
     #[Groups(['address:read'])]

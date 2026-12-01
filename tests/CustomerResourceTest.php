@@ -322,6 +322,7 @@ class CustomerResourceTest extends ApiTestCase
             'too long' => ['123456'],
             'letters' => ['abcde'],
             'with a space' => ['10 15'],
+            'with a line break at the end' => ["10115\n"],
         ];
     }
 

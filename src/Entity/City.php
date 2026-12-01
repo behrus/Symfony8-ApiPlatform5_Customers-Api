@@ -46,6 +46,7 @@ class City
     #[ORM\Column(length: 100)]
     #[Groups(['address:read', 'city:write', 'city:read'])]
     #[Assert\NotBlank]
+    #[Assert\Length(max: 100)]
     private string $name;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
