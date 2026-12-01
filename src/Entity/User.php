@@ -31,6 +31,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(length: 180)]
     #[Assert\NotBlank]
+    #[Assert\Length(max: 180)]
     #[Groups(['user:read', 'user:write'])]
     private string $email;
 

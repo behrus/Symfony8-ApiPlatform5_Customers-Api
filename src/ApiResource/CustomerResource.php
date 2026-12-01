@@ -63,15 +63,18 @@ final class CustomerResource
 
     #[Groups(['customer:read', 'customer:write'])]
     #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     public string $name = '';
 
     #[Groups(['customer:read', 'customer:write'])]
     #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     #[Assert\Email]
     public string $email = '';
 
     #[Groups(['customer:read', 'customer:write'])]
     #[Assert\NotBlank]
+    #[Assert\Length(max: 20)]
     public string $phone = '';
 
     #[Groups(['customer:read'])]
