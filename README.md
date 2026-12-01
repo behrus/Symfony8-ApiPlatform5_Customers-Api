@@ -29,6 +29,8 @@ The one-off service `init` installs the Composer dependencies, migrates the dev 
 | RabbitMQ management UI | http://localhost:15672 (user and password `guest`) |
 | MySQL from the host | `127.0.0.1:3307` (user, password and database `cca`) |
 
+All published ports are bound to `127.0.0.1`, so these services are reachable only from your own computer. This is on purpose: the app runs in dev mode and the demo tokens are public.
+
 The `worker` service runs `php bin/console messenger:consume async` and handles the messages (see [Messenger](#messenger)).
 
 ### First request
