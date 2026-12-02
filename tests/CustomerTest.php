@@ -130,6 +130,24 @@ class CustomerTest extends ApiTestCase
         $this->assertResponseStatusCodeSame(422);
     }
 
+    public function testRejectedCreateSendsNoMessage(): void
+    {
+        $body = ['name' => 'Sent Once', 'email' => 'sent-once@example.com', 'phone' => '123456'];
+        $options = ['headers' => $this->headers('test@example.com') + ['Content-Type' => 'application/ld+json'], 'json' => $body];
+        /** @var InMemoryTransport $transport */
+        $transport = static::getContainer()->get('messenger.transport.async');
+
+        $this->client->request('POST', '/api/customers', $options);
+        $this->assertResponseStatusCodeSame(201);
+        // The control: after a request that sends, the transport holds the message.
+        $this->assertCount(1, $transport->getSent());
+
+        $this->client->request('POST', '/api/customers', $options);
+        $this->assertResponseStatusCodeSame(422);
+        // The transport is reset when the next request starts, so it holds only the messages of this request.
+        $this->assertCount(0, $transport->getSent(), 'A rejected request must not send a message.');
+    }
+
     public function testDatabaseRejectsDuplicateEmail(): void
     {
         foreach (['First', 'Second'] as $name) {
