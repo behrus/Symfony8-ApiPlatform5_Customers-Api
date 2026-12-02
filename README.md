@@ -1,6 +1,6 @@
 # CCA – Customer Contact API
 
-A prototype REST API for managing customer contacts, built with Symfony 8.1, API Platform 5, Doctrine ORM 3 and MySQL 8, tested with PHPUnit 12. Token authentication, voters, soft delete and an asynchronous Messenger flow with RabbitMQ are part of it.
+A prototype REST API for managing the customer contacts of a company, built with Symfony 8.1, API Platform 5, Doctrine ORM 3 and MySQL 8, tested with PHPUnit 12. Token authentication, voters, soft delete and an asynchronous Messenger flow with RabbitMQ are part of it.
 
 **History:** The project started in April 2024 as a Symfony 7.0 / API Platform 3 / PHP 8.3 implementation. In 2026 it was upgraded step by step to the current stack, together with Claude Code (Sonnet). The upgrade added Docker, a CI pipeline, voters and an asynchronous Messenger flow with RabbitMQ.
 
@@ -11,7 +11,9 @@ A prototype REST API for managing customer contacts, built with Symfony 8.1, API
 - **Messenger with RabbitMQ and a worker:** `POST /api/customers` sends a `CustomerCreated` message that a separate worker handles
 - Soft delete, hashed API tokens, tests and CI
 
-**Scope:** This is a backend API only. There is no frontend, no login and no registration. Authentication is a token in the `x-api-key` header: an admin creates a token (`app:api-token:create`), and the two demo tokens make it easy to try locally (see [First request](#first-request)). Tokens are stored as hashes and do not expire. The API is for Germany only: postal codes have 5 digits and every city belongs to Germany.
+**Who uses it:** One installation serves one company. The API is used by the employees of this company, and each employee gets a token. An employee (`ROLE_EMPLOYEE`) is authorized to read, create and change customers, addresses and cities, and to read countries. An admin (`ROLE_ADMIN`) can do the same and, in addition, delete customers (soft delete), manage employees, and list, get and delete tokens. Customers are only data records and have no access to the API. Swagger lists all operations; the role is checked when an operation runs (`403`).
+
+**Scope:** This is a backend API only. There is no frontend, no login and no registration. Authentication is a token in the `x-api-key` header: a token is created on the server (`app:api-token:create`), and the two demo tokens make it easy to try locally (see [First request](#first-request)). Tokens are stored as hashes and do not expire. The API is for Germany only: postal codes have 5 digits and every city belongs to Germany.
 
 ## Quick start (Docker)
 
@@ -21,7 +23,7 @@ PHP 8.4 with FrankenPHP, MySQL 8.0.36 and RabbitMQ 4. Project name `cca`.
 docker compose up -d --build
 ```
 
-The one-off service `init` installs the Composer dependencies, migrates the dev database and loads the demo data (users, countries, cities, customers). It runs on **every** `docker compose up`, and loading the demo data **replaces all rows** of the dev database. The first start takes a while because of `composer install`.
+The one-off service `init` installs the Composer dependencies, migrates the dev database and loads the demo data (employees, countries, cities, customers). It runs on **every** `docker compose up`, and loading the demo data **replaces all rows** of the dev database. The first start takes a while because of `composer install`.
 
 | Service | Address |
 | --- | --- |
@@ -38,12 +40,12 @@ The `worker` service runs `php bin/console messenger:consume async` and handles 
 From the token to the Messenger result, step by step:
 
 1. Open http://localhost:8080/api (Swagger UI).
-2. Click **Authorize**, enter one of the two demo tokens and confirm. Use the admin token first; the user token shows what the voter does in step 7.
+2. Click **Authorize**, enter one of the two demo tokens and confirm. Use the admin token first; the employee token shows what the voter does in step 7.
 
-   | Demo user | Role | Token |
+   | Demo employee | Role | Token |
    | --- | --- | --- |
    | `admin@example.com` | `ROLE_ADMIN` | `9a1f0c5e7b3d4826a0e1c7f35d8b2a64e91c0d7f3b5a8e2146c9d0f7a3b5e8c1d2f4a6b8c0e2d4f6a8b0c2e4d6f8a0b2c4e6d8f0a2b4c6e8d0f2a4b6c8e0d2f4` |
-   | `test@example.com` | `ROLE_USER` | `12f3600378cbb476613d4cec52b56730bc0bcf77d5925538eeffd8dde2d3c4d71e8bb741f0b8cd6f090c328a7535340bf0e7121786566f1f60501d29` |
+   | `test@example.com` | `ROLE_EMPLOYEE` | `12f3600378cbb476613d4cec52b56730bc0bcf77d5925538eeffd8dde2d3c4d71e8bb741f0b8cd6f090c328a7535340bf0e7121786566f1f60501d29` |
 
    ![Swagger UI: the Authorize dialog with the x-api-key field](docs/img/authorize.png)
 
@@ -66,7 +68,7 @@ From the token to the Messenger result, step by step:
    ![Worker log: CustomerCreated received, handled and acknowledged](docs/img/worker-log.png)
 
 6. Optional: the queue `messages` in the RabbitMQ UI (http://localhost:15672, `guest` / `guest`) shows the messages. The worker takes them within milliseconds, so the queue is mostly empty. To see a message in the queue, stop the worker first (`docker compose stop worker`), send the `POST`, and look at the queue; `docker compose start worker` processes it.
-7. Voter: click **Authorize**, **Logout**, and enter the user token. `DELETE /api/customers/{id}` now answers `403`. With the admin token it answers `204` (a soft delete, see [Behaviour of the endpoints](#behaviour-of-the-endpoints)).
+7. Voter: click **Authorize**, **Logout**, and enter the employee token. `DELETE /api/customers/{id}` now answers `403`. With the admin token it answers `204` (a soft delete, see [Behaviour of the endpoints](#behaviour-of-the-endpoints)).
 
 The same with `curl`:
 
@@ -74,7 +76,7 @@ The same with `curl`:
 curl -H "x-api-key: 9a1f0c5e7b3d4826a0e1c7f35d8b2a64e91c0d7f3b5a8e2146c9d0f7a3b5e8c1d2f4a6b8c0e2d4f6a8b0c2e4d6f8a0b2c4e6d8f0a2b4c6e8d0f2a4b6c8e0d2f4" -H "Accept: application/ld+json" http://localhost:8080/api/customers
 ```
 
-The demo tokens come from `src/DataFixtures/UserFixtures.php` and are public. Use them only on a local machine. If a token stops working (for example after it was deleted through `DELETE /api/api_tokens/{id}`), run `docker compose up -d`: the demo data and both tokens are loaded again. Further tokens are created with `docker compose exec web php bin/console app:api-token:create <email>`; the token is printed once, only its SHA-256 hash is stored. The password column is not used (authentication is token-only); `!` is not a valid hash, so no password can match it.
+The demo tokens come from `src/DataFixtures/EmployeeFixtures.php` and are public. Use them only on a local machine. If a token stops working (for example after it was deleted through `DELETE /api/api_tokens/{id}`), run `docker compose up -d`: the demo data and both tokens are loaded again. Further tokens are created with `docker compose exec web php bin/console app:api-token:create <email>`; the token is printed once, only its SHA-256 hash is stored. The password column is not used (authentication is token-only); `!` is not a valid hash, so no password can match it.
 
 ### Docker notes
 
@@ -84,7 +86,7 @@ The demo tokens come from `src/DataFixtures/UserFixtures.php` and are public. Us
 
 ## Authentication and authorisation
 
-Every request needs the header `x-api-key: <token>`. The `ApiTokenAuthenticator` (`src/Security`) looks up the user of the token. Without a valid token the API answers `401`. The API is stateless: it keeps no session and sets no session cookie, so a deleted token stops working with the next request.
+Every request needs the header `x-api-key: <token>`. The `ApiTokenAuthenticator` (`src/Security`) looks up the employee of the token. Without a valid token the API answers `401`. The API is stateless: it keeps no session and sets no session cookie, so a deleted token stops working with the next request.
 
 A browser page of another origin may call the API with `x-api-key` if its origin matches `CORS_ALLOW_ORIGIN` (default in `.env`: `localhost` and `127.0.0.1`, any port).
 
@@ -98,23 +100,23 @@ Headers for a REST client:
 
 | Resource | Path | Operations | Role |
 | --- | --- | --- | --- |
-| Customer | `/api/customers` | list, get, post, put, patch, delete | `ROLE_USER`; `DELETE` only `ROLE_ADMIN` (voter `CUSTOMER_DELETE`) |
-| Address | `/api/addresses` | list, get, post, put, patch, delete | `ROLE_USER` |
-| City | `/api/cities` | list, get, post, put, patch (never deleted; the country is always Germany) | `ROLE_USER` |
-| Country | `/api/countries` | list, get (read only) | `ROLE_USER` |
-| User | `/api/users` | list, get, post, patch, delete | `ROLE_ADMIN` |
+| Customer | `/api/customers` | list, get, post, put, patch, delete | `ROLE_EMPLOYEE`; `DELETE` only `ROLE_ADMIN` (voter `CUSTOMER_DELETE`) |
+| Address | `/api/addresses` | list, get, post, put, patch, delete | `ROLE_EMPLOYEE` |
+| City | `/api/cities` | list, get, post, put, patch (never deleted; the country is always Germany) | `ROLE_EMPLOYEE` |
+| Country | `/api/countries` | list, get (read only) | `ROLE_EMPLOYEE` |
+| Employee | `/api/employees` | list, get, post, patch, delete | `ROLE_ADMIN` |
 | ApiToken | `/api/api_tokens` | list, get, delete (never shows a token or hash) | `ROLE_ADMIN` |
 
-Every user also has `ROLE_USER`. The voter (`src/Security/Voter/CustomerVoter.php`) keeps the delete rule in one place instead of in the entity.
+Every employee also has `ROLE_EMPLOYEE`. The voter (`src/Security/Voter/CustomerVoter.php`) keeps the delete rule in one place instead of in the entity.
 
-A user needs a valid and unique `email`. `roles` is a list without duplicates and may contain only `ROLE_USER` and `ROLE_ADMIN` (`422` otherwise).
+An employee needs a valid and unique `email`. `roles` is a list without duplicates and may contain only `ROLE_EMPLOYEE` and `ROLE_ADMIN` (`422` otherwise).
 
 ## Behaviour of the endpoints
 
 - **Customer and Address are DTO resources** (`src/ApiResource`); the Doctrine entities only store data. `symfony/object-mapper` maps between them, and API Platform's Doctrine providers still read the entities, so the filters and the soft-delete query extension apply as before.
 - **Customers** can be filtered and ordered: `?name=`, `?email=` (partial, case-insensitive), `?address.city.name=` (exact) and `?order[name]=asc|desc`.
 - **An address needs `street`, `streetnumber`, a `zipcode` of exactly 5 digits and a `city`** (`422` otherwise); a `customer` is required on `/api/addresses`.
-- **Text fields have maximum lengths** (`422` if longer): address `street` 100, `streetnumber` 5; customer `name` and `email` 255, `phone` 20; city `name` 100; user `email` 180.
+- **Text fields have maximum lengths** (`422` if longer): address `street` 100, `streetnumber` 5; customer `name` and `email` 255, `phone` 20; city `name` 100; employee `email` 180.
 - **Addresses can be sent with `POST /api/customers`** in the `address` list (`street`, `streetnumber`, `zipcode` and `city` as IRI, for example `{"name": "Jane Doe", "email": "jane@example.com", "phone": "0301234567", "address": [{"street": "Hauptstr", "streetnumber": "1", "zipcode": "10115", "city": "/api/cities/13"}]}`). The customer and its addresses are saved together; an invalid address answers `422` and nothing is saved. `PUT` and `PATCH /api/customers/{id}` change only the customer fields and never touch its addresses. Change or add addresses of an existing customer through `/api/addresses` (`"customer": "/api/customers/41"`). Relations are always IRIs (the whole path), not plain ids; `"customer": "41"` answers `400`. `customer` on `/api/addresses` is a link only: an embedded customer object answers `422`.
 - **Deleting a customer is a soft delete.** `DELETE` sets `deletedAt`; the row and its addresses stay in the database for traceability. Deleted customers and their addresses are not listed and answer `404`. The email of a deleted customer stays taken.
 - **The API handles only Germany.** Countries are read only (the migration adds "Germany"), and every city gets Germany automatically: a `country` in the body of `POST`, `PUT` or `PATCH /api/cities` is ignored. Cities and countries are never deleted (`DELETE` answers `405`).
@@ -166,7 +168,7 @@ docker compose exec web php bin/console doctrine:schema:validate         # entit
 
 ## Known limitations
 
-- **No login and no registration.** An admin creates users, and tokens are created on the server with `app:api-token:create`. The two demo tokens are public (local use only).
+- **No login and no registration.** An admin creates employees, and tokens are created on the server with `app:api-token:create`. The two demo tokens are public (local use only).
 - **Tokens do not expire.** They are stored as SHA-256 hashes and shown once; an admin revokes a token with `DELETE /api/api_tokens/{id}`.
 - **Addresses inside `PUT` or `PATCH /api/customers` are ignored** (no error, and they are not part of the request schema in Swagger). This is a design decision for now: a rule is missing for what a list should mean (replace or add), and a replace deletes the existing addresses.
 - **`PUT` is not a strict replace.** `standard_put` is `false`, so `PUT` fills the stored object. With the default (`true`), `UniqueEntity` rejected a `PUT` with an unchanged email. While looking into the default, we also found a separate problem in the API Platform `5.0` development branch, in a small example project: a `PUT` on a DTO resource inserted a new row. We reported it in [api-platform/core#8892](https://github.com/api-platform/core/issues/8892) (not yet confirmed on 2026-11-27).
