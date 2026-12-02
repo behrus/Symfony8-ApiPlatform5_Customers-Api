@@ -26,11 +26,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     shortName: 'Address',
     description: 'Customer address.',
     operations: [
-        new Get(
-            normalizationContext: [
-                'groups' => ['address:read', 'address:item:get'],
-            ],
-        ),
+        new Get(),
         new GetCollection(),
         new Post(),
         new Put(),

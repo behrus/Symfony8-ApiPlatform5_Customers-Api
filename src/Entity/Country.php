@@ -39,11 +39,11 @@ class Country
     private string $name;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
-    #[Groups(['address:read', 'city:write', 'city:read'])]
+    #[Groups(['address:read', 'city:read'])]
     private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
-    #[Groups(['address:read', 'city:write', 'city:read'])]
+    #[Groups(['address:read', 'city:read'])]
     private ?\DateTimeImmutable $updatedAt = null;
 
     /** @var Collection<int, City> */
