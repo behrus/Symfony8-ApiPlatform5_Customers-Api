@@ -48,7 +48,9 @@ class CustomerTest extends ApiTestCase
         ]);
 
         $this->assertResponseStatusCodeSame(403);
-        $this->assertNotNull($this->entityManager->getRepository(Customer::class)->find($id));
+        // The row always stays (soft delete), so the test must look at "deletedAt".
+        $this->entityManager->clear();
+        $this->assertNull($this->entityManager->getRepository(Customer::class)->find($id)->getDeletedAt());
     }
 
     public function testAdminDeleteMarksCustomerAsDeleted(): void
@@ -175,8 +177,10 @@ class CustomerTest extends ApiTestCase
     public function testDeleteKeepsTheAddresses(): void
     {
         $addresses = $this->entityManager->getRepository(Address::class)->count([]);
+        // "Bernd Schmitt" has two addresses, so the test can fail.
+        $this->assertSame(4, $addresses);
 
-        $this->deleteAsAdmin($this->firstCustomerId());
+        $this->deleteAsAdmin($this->idOf(Customer::class, 'Bernd Schmitt'));
 
         $this->entityManager->clear();
         $this->assertSame($addresses, $this->entityManager->getRepository(Address::class)->count([]));
@@ -202,14 +206,25 @@ class CustomerTest extends ApiTestCase
         $addressId = $this->entityManager->getRepository(Customer::class)->find($id)->getAddress()->first()->getId();
         $this->client->request('GET', '/api/addresses/'.$addressId, ['headers' => $this->headers('test@example.com')]);
         $this->assertResponseStatusCodeSame(200);
+        $this->assertSame(4, $this->listAddresses()['hydra:totalItems']);
 
         $this->deleteAsAdmin($id);
 
         $this->client->request('GET', '/api/addresses/'.$addressId, ['headers' => $this->headers('test@example.com')]);
         $this->assertResponseStatusCodeSame(404);
-        $list = $this->client->request('GET', '/api/addresses', ['headers' => $this->headers('test@example.com')])->toArray();
+        $list = $this->listAddresses();
+        // The addresses of the other customers stay visible: 4 fixture addresses minus the one of "Anna Schmidt".
+        $this->assertSame(3, $list['hydra:totalItems']);
+        $this->assertCount(3, $list['hydra:member']);
         $this->assertNotContains('/api/addresses/'.$addressId, array_column($list['hydra:member'], '@id'));
         $this->assertNotContains('/api/customers/'.$id, array_column($list['hydra:member'], 'customer'));
+
+        // An address of a customer who is not deleted still answers as an item.
+        $otherAddressId = $this->entityManager->getRepository(Customer::class)
+            ->find($this->idOf(Customer::class, 'Bernd Schmitt'))->getAddress()->first()->getId();
+        $this->assertContains('/api/addresses/'.$otherAddressId, array_column($list['hydra:member'], '@id'));
+        $this->client->request('GET', '/api/addresses/'.$otherAddressId, ['headers' => $this->headers('test@example.com')]);
+        $this->assertResponseStatusCodeSame(200);
     }
 
     private function deleteAsAdmin(int $id): void
@@ -224,6 +239,14 @@ class CustomerTest extends ApiTestCase
     private function listCustomers(): array
     {
         return $this->client->request('GET', '/api/customers', ['headers' => $this->headers('test@example.com')])->toArray();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function listAddresses(): array
+    {
+        return $this->client->request('GET', '/api/addresses', ['headers' => $this->headers('test@example.com')])->toArray();
     }
 
     private function firstCustomerId(): int
