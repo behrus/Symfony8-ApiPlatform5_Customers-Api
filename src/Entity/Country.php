@@ -28,6 +28,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 )]
 class Country
 {
+    use TimestampableTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -73,34 +75,6 @@ class Country
     public function setName(string $name): void
     {
         $this->name = $name;
-    }
-
-    #[ORM\PrePersist]
-    #[ORM\PreUpdate]
-    public function updatedTimestamps(): void
-    {
-        $dateTimeNow = new \DateTimeImmutable();
-        $this->setUpdatedAt();
-        if ($this->getCreatedAt() === null) {
-            $this->createdAt = new \DateTimeImmutable();
-        }
-    }
-
-    public function getCreatedAt(): ?\DateTimeImmutable
-    {
-        return $this->createdAt;
-    }
-
-    public function getUpdatedAt(): ?\DateTimeImmutable
-    {
-        return $this->updatedAt;
-    }
-
-    public function setUpdatedAt(): self
-    {
-        $this->updatedAt = new \DateTimeImmutable();
-
-        return $this;
     }
 
     /**
