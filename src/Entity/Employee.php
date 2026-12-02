@@ -25,6 +25,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 )]
 class Employee implements UserInterface, PasswordAuthenticatedUserInterface
 {
+    use TimestampableTrait;
+
     /** Every employee has ROLE_EMPLOYEE anyway. A new role has to be added here, or the API refuses it. */
     private const ROLES = ['ROLE_EMPLOYEE', 'ROLE_ADMIN'];
 
@@ -170,34 +172,6 @@ class Employee implements UserInterface, PasswordAuthenticatedUserInterface
     public function removeApiToken(ApiToken $apiToken): static
     {
         $this->apiTokens->removeElement($apiToken);
-
-        return $this;
-    }
-
-    #[ORM\PrePersist]
-    #[ORM\PreUpdate]
-    public function updatedTimestamps(): void
-    {
-        $dateTimeNow = new \DateTimeImmutable();
-        $this->setUpdatedAt();
-        if ($this->getCreatedAt() === null) {
-            $this->createdAt = new \DateTimeImmutable();
-        }
-    }
-
-    public function getCreatedAt(): ?\DateTimeImmutable
-    {
-        return $this->createdAt;
-    }
-
-    public function getUpdatedAt(): ?\DateTimeImmutable
-    {
-        return $this->updatedAt;
-    }
-
-    public function setUpdatedAt(): self
-    {
-        $this->updatedAt = new \DateTimeImmutable();
 
         return $this;
     }
