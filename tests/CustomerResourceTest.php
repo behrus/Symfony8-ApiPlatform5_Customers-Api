@@ -331,6 +331,8 @@ class CustomerResourceTest extends ApiTestCase
         $response = $this->client->request('GET', '/api/addresses', ['headers' => $this->headers()]);
 
         $this->assertResponseIsSuccessful();
+        // The fixtures hold four addresses; without this check an empty list would pass the loop.
+        $this->assertCount(4, $response->toArray()['hydra:member']);
         foreach ($response->toArray()['hydra:member'] as $address) {
             $this->assertIsString($address['customer']);
             $this->assertIsArray($address['city']);
