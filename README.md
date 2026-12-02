@@ -1,5 +1,12 @@
 # CCA – Customer Contact API
 
+## Disclaimer & Project Purpose
+
+This repository is a private demonstration and portfolio project, created for educational and job application purposes to showcase clean architecture and modern PHP development practices.
+
+All data, names, and examples used within the code and documentation are purely fictitious.
+
+
 A prototype REST API for managing the customer contacts of a company, built with Symfony 8.1, API Platform 5, Doctrine ORM 3 and MySQL 8, tested with PHPUnit 12. Token authentication, voters, soft delete and an asynchronous Messenger flow with RabbitMQ are part of it.
 
 **History:** The project started in April 2024 as a Symfony 7.0 / API Platform 3 / PHP 8.3 implementation. In 2026 it was upgraded step by step to the current stack, together with Claude Code (Sonnet). The upgrade added Docker, a CI pipeline, voters and an asynchronous Messenger flow with RabbitMQ.
