@@ -1,4 +1,11 @@
+includes:
+    - vendor/phpstan/phpstan-symfony/extension.neon
+    - vendor/phpstan/phpstan-symfony/rules.neon
+
 parameters:
+    symfony:
+        # The dumped container: PHPStan reads the service types from it (CI creates it with cache:warmup).
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
     level: 6
     paths:
         - bin/

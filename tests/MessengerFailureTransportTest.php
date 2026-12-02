@@ -29,8 +29,12 @@ class MessengerFailureTransportTest extends KernelTestCase
         self::bootKernel();
         $container = static::getContainer();
         $this->eventDispatcher = $container->get('event_dispatcher');
-        $this->asyncTransport = $container->get('messenger.transport.async');
-        $this->failedTransport = $container->get('messenger.transport.failed');
+        $async = $container->get('messenger.transport.async');
+        $this->assertInstanceOf(InMemoryTransport::class, $async);
+        $this->asyncTransport = $async;
+        $failed = $container->get('messenger.transport.failed');
+        $this->assertInstanceOf(DoctrineTransport::class, $failed);
+        $this->failedTransport = $failed;
         $container->get(Connection::class)->executeStatement('DELETE FROM messenger_messages');
     }
 

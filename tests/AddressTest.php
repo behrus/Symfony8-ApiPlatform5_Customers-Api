@@ -33,7 +33,7 @@ class AddressTest extends ApiTestCase
     protected function setUp(): void
     {
         $this->client = $this->createClient();
-        $this->entityManager = static::getContainer()->get('doctrine')->getManager();
+        $this->entityManager = static::getContainer()->get('doctrine.orm.entity_manager');
         static::getContainer()->get(DatabaseToolCollection::class)->get()->loadFixtures([
             EmployeeFixtures::class,
             CountryFixtures::class,
