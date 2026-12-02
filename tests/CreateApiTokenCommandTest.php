@@ -3,7 +3,7 @@
 namespace App\Tests;
 
 use ApiPlatform\Test\ApiTestCase;
-use App\DataFixtures\UserFixtures;
+use App\DataFixtures\EmployeeFixtures;
 use App\Entity\ApiToken;
 use Doctrine\ORM\EntityManagerInterface;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
@@ -25,14 +25,14 @@ class CreateApiTokenCommandTest extends ApiTestCase
         $this->client = $this->createClient();
         $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
         $this->client->getContainer()->get(DatabaseToolCollection::class)->get()->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
         ]);
 
         $command = (new Application(self::$kernel))->find('app:api-token:create');
         $this->commandTester = new CommandTester($command);
     }
 
-    public function testCreatesAndStoresTokenForExistingUser(): void
+    public function testCreatesAndStoresTokenForExistingEmployee(): void
     {
         $exitCode = $this->commandTester->execute(['email' => 'test@example.com']);
 
@@ -44,7 +44,7 @@ class CreateApiTokenCommandTest extends ApiTestCase
         $apiToken = $this->entityManager->getRepository(ApiToken::class)->findOneBy(['tokenHash' => ApiToken::hash($token)]);
         $this->assertNotNull($apiToken);
         $this->assertNotSame($token, $apiToken->getTokenHash());
-        $this->assertSame('test@example.com', $apiToken->getUser()->getEmail());
+        $this->assertSame('test@example.com', $apiToken->getEmployee()->getEmail());
     }
 
     public function testFailsForUnknownEmailAndCreatesNoToken(): void
@@ -54,7 +54,7 @@ class CreateApiTokenCommandTest extends ApiTestCase
         $exitCode = $this->commandTester->execute(['email' => 'nobody@example.com']);
 
         $this->assertSame(Command::FAILURE, $exitCode);
-        $this->assertStringContainsString('No user found', $this->commandTester->getDisplay());
+        $this->assertStringContainsString('No employee found', $this->commandTester->getDisplay());
         $this->assertSame($tokensBefore, $this->entityManager->getRepository(ApiToken::class)->count([]));
     }
 

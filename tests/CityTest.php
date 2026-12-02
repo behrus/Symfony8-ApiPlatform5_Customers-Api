@@ -5,10 +5,10 @@ namespace App\Tests;
 use ApiPlatform\Test\ApiTestCase;
 use App\DataFixtures\CityFixtures;
 use App\DataFixtures\CountryFixtures;
-use App\DataFixtures\UserFixtures;
+use App\DataFixtures\EmployeeFixtures;
 use App\Entity\City;
 use App\Entity\Country;
-use App\Entity\User;
+use App\Entity\Employee;
 use App\Tests\Support\FindsFixtureIds;
 use Doctrine\ORM\EntityManagerInterface;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
@@ -36,12 +36,12 @@ class CityTest extends ApiTestCase
     public function testGetCollection(): void
     {
         $this->databaseTool->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
             CountryFixtures::class,
             CityFixtures::class,
         ]);
 
-        $apiToken = $this->getUserApiToken();
+        $apiToken = $this->getEmployeeApiToken();
         $response = $this->client->request('GET', '/api/cities', [
             'headers' => [
                 'x-api-key' => $apiToken,
@@ -70,11 +70,11 @@ class CityTest extends ApiTestCase
     public function testCreateCitySuccess(): void
     {
         $this->databaseTool->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
             CountryFixtures::class,
             CityFixtures::class,
         ]);
-        $apiToken = $this->getUserApiToken();
+        $apiToken = $this->getEmployeeApiToken();
 
         $this->client->request('POST', '/api/cities', [
             'headers' => [
@@ -103,11 +103,11 @@ class CityTest extends ApiTestCase
     public function testGetCitySuccess(): void
     {
         $this->databaseTool->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
             CountryFixtures::class,
             CityFixtures::class,
         ]);
-        $apiToken = $this->getUserApiToken();
+        $apiToken = $this->getEmployeeApiToken();
         $response = $this->client->request('GET', '/api/cities/'.$this->idOf(City::class, 'Berlin'), [
             'headers' => [
                 'x-api-key' => $apiToken,
@@ -129,22 +129,22 @@ class CityTest extends ApiTestCase
         ]);
     }
 
-    private function getUserApiToken(): string
+    private function getEmployeeApiToken(): string
     {
-        $userRepository = $this->entityManager->getRepository(User::class);
-        $user = $userRepository->findOneBy(['email' => 'test@example.com']);
+        $employeeRepository = $this->entityManager->getRepository(Employee::class);
+        $employee = $employeeRepository->findOneBy(['email' => 'test@example.com']);
 
-        return UserFixtures::tokenFor($user->getEmail());
+        return EmployeeFixtures::tokenFor($employee->getEmail());
     }
 
     public function testUpdateCitySuccess(): void
     {
         $this->databaseTool->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
             CountryFixtures::class,
             CityFixtures::class,
         ]);
-        $apiToken = $this->getUserApiToken();
+        $apiToken = $this->getEmployeeApiToken();
         $cityId = $this->idOf(City::class, 'Berlin');
         $countryId = $this->idOf(Country::class, 'Germany');
         $this->client->request('PUT', '/api/cities/'.$cityId, [
@@ -173,11 +173,11 @@ class CityTest extends ApiTestCase
     public function testCityCanNotBeDeleted(): void
     {
         $this->databaseTool->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
             CountryFixtures::class,
             CityFixtures::class,
         ]);
-        $apiToken = $this->getUserApiToken();
+        $apiToken = $this->getEmployeeApiToken();
         $id = $this->idOf(City::class, 'Berlin');
 
         $this->client->request('DELETE', '/api/cities/'.$id, [
@@ -195,11 +195,11 @@ class CityTest extends ApiTestCase
     public function testCreateCityAssignsGermany(): void
     {
         $this->databaseTool->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
             CountryFixtures::class,
             CityFixtures::class,
         ]);
-        $apiToken = $this->getUserApiToken();
+        $apiToken = $this->getEmployeeApiToken();
 
         $response = $this->client->request('POST', '/api/cities', [
             'headers' => [
@@ -220,11 +220,11 @@ class CityTest extends ApiTestCase
     public function testCreateCitytFailed(): void
     {
         $this->databaseTool->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
             CountryFixtures::class,
             CityFixtures::class,
         ]);
-        $apiToken = $this->getUserApiToken();
+        $apiToken = $this->getEmployeeApiToken();
 
         $this->client->request('POST', '/api/cities', [
             'headers' => [

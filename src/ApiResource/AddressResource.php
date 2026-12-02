@@ -44,7 +44,7 @@ use Symfony\Component\Validator\Constraints as Assert;
         'groups' => ['address:write', 'customer:write'],
     ],
     validationContext: ['groups' => ['Default', 'address:standalone']],
-    security: 'is_granted("ROLE_USER")',
+    security: 'is_granted("ROLE_EMPLOYEE")',
     stateOptions: new Options(entityClass: Address::class),
 )]
 #[Map(source: Address::class)]

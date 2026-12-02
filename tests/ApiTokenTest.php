@@ -3,7 +3,7 @@
 namespace App\Tests;
 
 use ApiPlatform\Test\ApiTestCase;
-use App\DataFixtures\UserFixtures;
+use App\DataFixtures\EmployeeFixtures;
 use App\Entity\ApiToken;
 use Doctrine\ORM\EntityManagerInterface;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
@@ -21,7 +21,7 @@ class ApiTokenTest extends ApiTestCase
         $this->client = $this->createClient();
         $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
         $this->client->getContainer()->get(DatabaseToolCollection::class)->get()->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
         ]);
     }
 
@@ -30,8 +30,8 @@ class ApiTokenTest extends ApiTestCase
         $apiToken = $this->entityManager->getRepository(ApiToken::class)->findOneBy([]);
 
         $this->assertSame(64, strlen($apiToken->getTokenHash()));
-        $this->assertNotSame(UserFixtures::API_TOKEN, $apiToken->getTokenHash());
-        $this->assertNotSame(UserFixtures::ADMIN_API_TOKEN, $apiToken->getTokenHash());
+        $this->assertNotSame(EmployeeFixtures::API_TOKEN, $apiToken->getTokenHash());
+        $this->assertNotSame(EmployeeFixtures::ADMIN_API_TOKEN, $apiToken->getTokenHash());
     }
 
     public function testInvalidTokenIsRejected(): void
@@ -45,7 +45,7 @@ class ApiTokenTest extends ApiTestCase
 
     public function testTheHashItselfIsNotAValidToken(): void
     {
-        $hash = ApiToken::hash(UserFixtures::API_TOKEN);
+        $hash = ApiToken::hash(EmployeeFixtures::API_TOKEN);
 
         $this->client->request('GET', '/api/countries', [
             'headers' => ['x-api-key' => $hash],
@@ -54,7 +54,7 @@ class ApiTokenTest extends ApiTestCase
         $this->assertResponseStatusCodeSame(401);
     }
 
-    public function testGetCollectionIsForbiddenForNormalUser(): void
+    public function testGetCollectionIsForbiddenForNormalEmployee(): void
     {
         $this->client->request('GET', '/api/api_tokens', [
             'headers' => $this->headers('test@example.com'),
@@ -77,8 +77,8 @@ class ApiTokenTest extends ApiTestCase
             $this->assertArrayNotHasKey('tokenHash', $member);
         }
         $body = $response->getContent();
-        $this->assertStringNotContainsString(UserFixtures::API_TOKEN, $body);
-        $this->assertStringNotContainsString(ApiToken::hash(UserFixtures::API_TOKEN), $body);
+        $this->assertStringNotContainsString(EmployeeFixtures::API_TOKEN, $body);
+        $this->assertStringNotContainsString(ApiToken::hash(EmployeeFixtures::API_TOKEN), $body);
     }
 
     public function testTokensCannotBeCreatedThroughTheApi(): void
@@ -93,7 +93,7 @@ class ApiTokenTest extends ApiTestCase
 
     public function testAdminCanDeleteATokenAndItStopsWorking(): void
     {
-        $apiToken = $this->entityManager->getRepository(ApiToken::class)->findOneBy(['tokenHash' => ApiToken::hash(UserFixtures::API_TOKEN)]);
+        $apiToken = $this->entityManager->getRepository(ApiToken::class)->findOneBy(['tokenHash' => ApiToken::hash(EmployeeFixtures::API_TOKEN)]);
 
         $this->client->request('DELETE', '/api/api_tokens/'.$apiToken->getId(), [
             'headers' => $this->headers('admin@example.com'),
@@ -124,7 +124,7 @@ class ApiTokenTest extends ApiTestCase
         $this->assertResponseIsSuccessful();
 
         // Revoked without a second request: an admin request would replace the client's cookies.
-        $apiToken = $this->entityManager->getRepository(ApiToken::class)->findOneBy(['tokenHash' => ApiToken::hash(UserFixtures::API_TOKEN)]);
+        $apiToken = $this->entityManager->getRepository(ApiToken::class)->findOneBy(['tokenHash' => ApiToken::hash(EmployeeFixtures::API_TOKEN)]);
         $this->entityManager->remove($apiToken);
         $this->entityManager->flush();
 
@@ -142,7 +142,7 @@ class ApiTokenTest extends ApiTestCase
     private function headers(string $email): array
     {
         return [
-            'x-api-key' => UserFixtures::tokenFor($email),
+            'x-api-key' => EmployeeFixtures::tokenFor($email),
             'Accept' => 'application/ld+json',
         ];
     }

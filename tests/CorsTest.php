@@ -3,7 +3,7 @@
 namespace App\Tests;
 
 use ApiPlatform\Test\ApiTestCase;
-use App\DataFixtures\UserFixtures;
+use App\DataFixtures\EmployeeFixtures;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 
 /**
@@ -34,10 +34,10 @@ class CorsTest extends ApiTestCase
     public function testResponseVariesByTheApiKey(): void
     {
         $client = self::createClient();
-        static::getContainer()->get(DatabaseToolCollection::class)->get()->loadFixtures([UserFixtures::class]);
+        static::getContainer()->get(DatabaseToolCollection::class)->get()->loadFixtures([EmployeeFixtures::class]);
 
         $response = $client->request('GET', '/api/countries', [
-            'headers' => ['x-api-key' => UserFixtures::API_TOKEN, 'Accept' => 'application/ld+json'],
+            'headers' => ['x-api-key' => EmployeeFixtures::API_TOKEN, 'Accept' => 'application/ld+json'],
         ]);
 
         $this->assertResponseIsSuccessful();

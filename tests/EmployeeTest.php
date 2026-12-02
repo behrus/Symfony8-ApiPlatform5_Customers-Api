@@ -3,15 +3,15 @@
 namespace App\Tests;
 
 use ApiPlatform\Test\ApiTestCase;
-use App\DataFixtures\UserFixtures;
-use App\Entity\User;
+use App\DataFixtures\EmployeeFixtures;
+use App\Entity\Employee;
 use Doctrine\ORM\EntityManagerInterface;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
-class UserTest extends ApiTestCase
+class EmployeeTest extends ApiTestCase
 {
     protected static ?bool $alwaysBootKernel = true;
 
@@ -23,13 +23,13 @@ class UserTest extends ApiTestCase
         $this->client = $this->createClient();
         $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
         $this->client->getContainer()->get(DatabaseToolCollection::class)->get()->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
         ]);
     }
 
-    public function testGetCollectionIsForbiddenForNormalUser(): void
+    public function testGetCollectionIsForbiddenForNormalEmployee(): void
     {
-        $this->client->request('GET', '/api/users', [
+        $this->client->request('GET', '/api/employees', [
             'headers' => $this->headers('test@example.com'),
         ]);
 
@@ -38,7 +38,7 @@ class UserTest extends ApiTestCase
 
     public function testGetCollectionHidesSensitiveFieldsFromAdmin(): void
     {
-        $response = $this->client->request('GET', '/api/users', [
+        $response = $this->client->request('GET', '/api/employees', [
             'headers' => $this->headers('admin@example.com'),
         ]);
 
@@ -53,9 +53,9 @@ class UserTest extends ApiTestCase
         }
     }
 
-    public function testCreateUserDoesNotReturnPassword(): void
+    public function testCreateEmployeeDoesNotReturnPassword(): void
     {
-        $response = $this->client->request('POST', '/api/users', [
+        $response = $this->client->request('POST', '/api/employees', [
             'headers' => $this->headers('admin@example.com'),
             'json' => [
                 'email' => 'new@example.com',
@@ -67,50 +67,50 @@ class UserTest extends ApiTestCase
         $this->assertArrayNotHasKey('password', $response->toArray());
     }
 
-    public function testCreateUserSetsTimestamps(): void
+    public function testCreateEmployeeSetsTimestamps(): void
     {
-        $this->client->request('POST', '/api/users', [
+        $this->client->request('POST', '/api/employees', [
             'headers' => $this->headers('admin@example.com'),
             'json' => ['email' => 'stamped@example.com'],
         ]);
         $this->assertResponseStatusCodeSame(201);
 
         $this->entityManager->clear();
-        $user = $this->entityManager->getRepository(User::class)->findOneBy(['email' => 'stamped@example.com']);
-        $this->assertNotNull($user->getCreatedAt());
-        $this->assertNotNull($user->getUpdatedAt());
+        $employee = $this->entityManager->getRepository(Employee::class)->findOneBy(['email' => 'stamped@example.com']);
+        $this->assertNotNull($employee->getCreatedAt());
+        $this->assertNotNull($employee->getUpdatedAt());
     }
 
     /**
      * @param array<string, mixed> $body
      */
-    #[DataProvider('invalidUsers')]
-    public function testCreateInvalidUserIsRejected(array $body, string $propertyPath): void
+    #[DataProvider('invalidEmployees')]
+    public function testCreateInvalidEmployeeIsRejected(array $body, string $propertyPath): void
     {
-        $before = $this->userRows();
+        $before = $this->employeeRows();
 
-        $response = $this->client->request('POST', '/api/users', [
+        $response = $this->client->request('POST', '/api/employees', [
             'headers' => $this->headers('admin@example.com'),
             'json' => $body,
         ]);
 
         $this->assertResponseStatusCodeSame(422);
         $this->assertSame([$propertyPath], array_column($response->toArray(false)['violations'] ?? [], 'propertyPath'));
-        $this->assertSame($before, $this->userRows());
+        $this->assertSame($before, $this->employeeRows());
     }
 
     /**
      * @return iterable<string, array{array<string, mixed>, string}>
      */
-    public static function invalidUsers(): iterable
+    public static function invalidEmployees(): iterable
     {
         $email = 'invalid@example.com';
 
         yield 'missing email' => [['roles' => []], 'email'];
         yield 'empty email' => [['email' => ''], 'email'];
         yield 'not an email address' => [['email' => 'not-an-email'], 'email'];
-        yield 'email of another user' => [['email' => 'test@example.com'], 'email'];
-        yield 'email of another user in other case' => [['email' => 'TEST@Example.com'], 'email'];
+        yield 'email of another employee' => [['email' => 'test@example.com'], 'email'];
+        yield 'email of another employee in other case' => [['email' => 'TEST@Example.com'], 'email'];
         yield 'unknown role' => [['email' => $email, 'roles' => ['ROLE_ADMNI']], 'roles[0]'];
         yield 'number as role' => [['email' => $email, 'roles' => [5]], 'roles[0]'];
         yield 'object as role' => [['email' => $email, 'roles' => [['a' => 'b']]], 'roles[0]'];
@@ -118,39 +118,39 @@ class UserTest extends ApiTestCase
         yield 'same role twice' => [['email' => $email, 'roles' => ['ROLE_ADMIN', 'ROLE_ADMIN']], 'roles'];
     }
 
-    public function testPatchToTheEmailOfAnotherUserIsRejected(): void
+    public function testPatchToTheEmailOfAnotherEmployeeIsRejected(): void
     {
-        $id = $this->idOfUser('test@example.com');
-        $before = $this->userRows();
+        $id = $this->idOfEmployee('test@example.com');
+        $before = $this->employeeRows();
 
         $response = $this->patch($id, ['email' => 'admin@example.com']);
 
         $this->assertResponseStatusCodeSame(422);
         $this->assertSame(['email'], array_column($response->toArray(false)['violations'] ?? [], 'propertyPath'));
-        $this->assertSame($before, $this->userRows());
+        $this->assertSame($before, $this->employeeRows());
     }
 
     public function testPatchWithTheUnchangedEmailIsAccepted(): void
     {
-        $this->patch($this->idOfUser('test@example.com'), ['email' => 'test@example.com']);
+        $this->patch($this->idOfEmployee('test@example.com'), ['email' => 'test@example.com']);
 
         $this->assertResponseStatusCodeSame(200);
     }
 
-    public function testCreateUserWithBothRoles(): void
+    public function testCreateEmployeeWithBothRoles(): void
     {
-        $response = $this->client->request('POST', '/api/users', [
+        $response = $this->client->request('POST', '/api/employees', [
             'headers' => $this->headers('admin@example.com'),
-            'json' => ['email' => 'second-admin@example.com', 'roles' => ['ROLE_ADMIN', 'ROLE_USER']],
+            'json' => ['email' => 'second-admin@example.com', 'roles' => ['ROLE_ADMIN', 'ROLE_EMPLOYEE']],
         ]);
 
         $this->assertResponseStatusCodeSame(201);
-        $this->assertSame(['ROLE_ADMIN', 'ROLE_USER'], $response->toArray()['roles']);
+        $this->assertSame(['ROLE_ADMIN', 'ROLE_EMPLOYEE'], $response->toArray()['roles']);
     }
 
-    private function idOfUser(string $email): int
+    private function idOfEmployee(string $email): int
     {
-        return $this->entityManager->getRepository(User::class)->findOneBy(['email' => $email])->getId();
+        return $this->entityManager->getRepository(Employee::class)->findOneBy(['email' => $email])->getId();
     }
 
     /**
@@ -158,7 +158,7 @@ class UserTest extends ApiTestCase
      */
     private function patch(int $id, array $body): ResponseInterface
     {
-        return $this->client->request('PATCH', '/api/users/'.$id, [
+        return $this->client->request('PATCH', '/api/employees/'.$id, [
             'headers' => array_merge($this->headers('admin@example.com'), ['Content-Type' => 'application/merge-patch+json']),
             'json' => $body,
         ]);
@@ -169,9 +169,9 @@ class UserTest extends ApiTestCase
      *
      * @return list<array<string, mixed>>
      */
-    private function userRows(): array
+    private function employeeRows(): array
     {
-        return $this->entityManager->getConnection()->fetchAllAssociative('SELECT * FROM `user` ORDER BY id');
+        return $this->entityManager->getConnection()->fetchAllAssociative('SELECT * FROM `employee` ORDER BY id');
     }
 
     /**
@@ -179,10 +179,10 @@ class UserTest extends ApiTestCase
      */
     private function headers(string $email): array
     {
-        $user = $this->entityManager->getRepository(User::class)->findOneBy(['email' => $email]);
+        $employee = $this->entityManager->getRepository(Employee::class)->findOneBy(['email' => $email]);
 
         return [
-            'x-api-key' => UserFixtures::tokenFor($user->getEmail()),
+            'x-api-key' => EmployeeFixtures::tokenFor($employee->getEmail()),
             'Accept' => 'application/ld+json',
             'Content-Type' => 'application/ld+json',
         ];

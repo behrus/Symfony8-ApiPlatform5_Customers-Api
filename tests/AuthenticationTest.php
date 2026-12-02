@@ -6,13 +6,13 @@ use ApiPlatform\Test\ApiTestCase;
 use App\DataFixtures\CityFixtures;
 use App\DataFixtures\CountryFixtures;
 use App\DataFixtures\CustomerFixtures;
-use App\DataFixtures\UserFixtures;
+use App\DataFixtures\EmployeeFixtures;
 use App\Entity\Address;
 use App\Entity\ApiToken;
 use App\Entity\City;
 use App\Entity\Country;
 use App\Entity\Customer;
-use App\Entity\User;
+use App\Entity\Employee;
 use Doctrine\ORM\EntityManagerInterface;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -33,7 +33,7 @@ class AuthenticationTest extends ApiTestCase
         'address' => Address::class,
         'city' => City::class,
         'country' => Country::class,
-        'user' => User::class,
+        'employee' => Employee::class,
         'api_token' => ApiToken::class,
     ];
 
@@ -45,7 +45,7 @@ class AuthenticationTest extends ApiTestCase
         $this->client = $this->createClient();
         $this->entityManager = static::getContainer()->get('doctrine')->getManager();
         static::getContainer()->get(DatabaseToolCollection::class)->get()->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
             CountryFixtures::class,
             CityFixtures::class,
             CustomerFixtures::class,
@@ -70,7 +70,7 @@ class AuthenticationTest extends ApiTestCase
             'customer' => '/api/customers/{customer}',
         ];
         $city = ['name' => 'Changed'];
-        $user = ['email' => 'changed@example.com', 'roles' => ['ROLE_ADMIN']];
+        $employee = ['email' => 'changed@example.com', 'roles' => ['ROLE_ADMIN']];
 
         $operations = [
             ['GET', '/api/customers'],
@@ -96,11 +96,11 @@ class AuthenticationTest extends ApiTestCase
             ['GET', '/api/countries'],
             ['GET', '/api/countries/{country}'],
 
-            ['GET', '/api/users'],
-            ['GET', '/api/users/{user}'],
-            ['POST', '/api/users', $user],
-            ['PATCH', '/api/users/{user}', $user],
-            ['DELETE', '/api/users/{user}'],
+            ['GET', '/api/employees'],
+            ['GET', '/api/employees/{employee}'],
+            ['POST', '/api/employees', $employee],
+            ['PATCH', '/api/employees/{employee}', $employee],
+            ['DELETE', '/api/employees/{employee}'],
 
             ['GET', '/api/api_tokens'],
             ['GET', '/api/api_tokens/{api_token}'],

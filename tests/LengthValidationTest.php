@@ -6,11 +6,11 @@ use ApiPlatform\Test\ApiTestCase;
 use App\DataFixtures\CityFixtures;
 use App\DataFixtures\CountryFixtures;
 use App\DataFixtures\CustomerFixtures;
-use App\DataFixtures\UserFixtures;
+use App\DataFixtures\EmployeeFixtures;
 use App\Entity\Address;
 use App\Entity\City;
 use App\Entity\Customer;
-use App\Entity\User;
+use App\Entity\Employee;
 use App\Tests\Support\FindsFixtureIds;
 use Doctrine\ORM\EntityManagerInterface;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
@@ -36,7 +36,7 @@ class LengthValidationTest extends ApiTestCase
         $this->client = $this->createClient();
         $this->entityManager = static::getContainer()->get('doctrine')->getManager();
         static::getContainer()->get(DatabaseToolCollection::class)->get()->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
             CountryFixtures::class,
             CityFixtures::class,
             CustomerFixtures::class,
@@ -80,7 +80,7 @@ class LengthValidationTest extends ApiTestCase
             'customer email' => ['customers', 'email', 255],
             'customer phone' => ['customers', 'phone', 20],
             'city name' => ['cities', 'name', 100],
-            'user email' => ['users', 'email', 180],
+            'employee email' => ['employees', 'email', 180],
         ];
     }
 
@@ -109,14 +109,14 @@ class LengthValidationTest extends ApiTestCase
             ],
             'customers' => ['name' => 'Length', 'email' => 'length@example.com', 'phone' => '123456'],
             'cities' => ['name' => 'Bremen'],
-            'users' => ['email' => 'length@example.com', 'roles' => []],
+            'employees' => ['email' => 'length@example.com', 'roles' => []],
             default => throw new \InvalidArgumentException(\sprintf('No request body for "%s".', $resource)),
         };
 
         return $this->client->request('POST', '/api/'.$resource, [
             'headers' => [
-                // The admin token, because only an admin may create users.
-                'x-api-key' => UserFixtures::tokenFor('admin@example.com'),
+                // The admin token, because only an admin may create employees.
+                'x-api-key' => EmployeeFixtures::tokenFor('admin@example.com'),
                 'Accept' => 'application/ld+json',
                 'Content-Type' => 'application/ld+json',
             ],
@@ -130,7 +130,7 @@ class LengthValidationTest extends ApiTestCase
     private function rowCounts(): array
     {
         $counts = [];
-        foreach ([Address::class, Customer::class, City::class, User::class] as $class) {
+        foreach ([Address::class, Customer::class, City::class, Employee::class] as $class) {
             $counts[$class] = $this->entityManager->getRepository($class)->count([]);
         }
 

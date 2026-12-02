@@ -6,7 +6,7 @@ use ApiPlatform\Test\ApiTestCase;
 use App\DataFixtures\CityFixtures;
 use App\DataFixtures\CountryFixtures;
 use App\DataFixtures\CustomerFixtures;
-use App\DataFixtures\UserFixtures;
+use App\DataFixtures\EmployeeFixtures;
 use App\Entity\City;
 use App\Entity\Customer;
 use App\Tests\Support\FindsFixtureIds;
@@ -35,7 +35,7 @@ class AddressTest extends ApiTestCase
         $this->client = $this->createClient();
         $this->entityManager = static::getContainer()->get('doctrine')->getManager();
         static::getContainer()->get(DatabaseToolCollection::class)->get()->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
             CountryFixtures::class,
             CityFixtures::class,
             CustomerFixtures::class,
@@ -107,7 +107,7 @@ class AddressTest extends ApiTestCase
     }
 
     /**
-     * Uses the admin token: whether a normal user may delete addresses is not decided yet.
+     * Uses the admin token: whether a normal employee may delete addresses is not decided yet.
      */
     public function testDeleteRemovesOnlyThisAddress(): void
     {
@@ -240,7 +240,7 @@ class AddressTest extends ApiTestCase
     private function headers(string $email): array
     {
         return [
-            'x-api-key' => UserFixtures::tokenFor($email),
+            'x-api-key' => EmployeeFixtures::tokenFor($email),
             'Accept' => 'application/ld+json',
         ];
     }

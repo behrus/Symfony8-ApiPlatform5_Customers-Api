@@ -34,7 +34,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     denormalizationContext: [
         'groups' => ['city:write'],
     ],
-    security: 'is_granted("ROLE_USER")',
+    security: 'is_granted("ROLE_EMPLOYEE")',
 )]
 class City
 {

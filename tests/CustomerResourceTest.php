@@ -6,7 +6,7 @@ use ApiPlatform\Test\ApiTestCase;
 use App\DataFixtures\CityFixtures;
 use App\DataFixtures\CountryFixtures;
 use App\DataFixtures\CustomerFixtures;
-use App\DataFixtures\UserFixtures;
+use App\DataFixtures\EmployeeFixtures;
 use App\Entity\Address;
 use App\Entity\City;
 use App\Entity\Customer;
@@ -34,7 +34,7 @@ class CustomerResourceTest extends ApiTestCase
         $this->client = $this->createClient();
         $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
         $this->client->getContainer()->get(DatabaseToolCollection::class)->get()->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
             CountryFixtures::class,
             CityFixtures::class,
             CustomerFixtures::class,
@@ -358,7 +358,7 @@ class CustomerResourceTest extends ApiTestCase
     private function headers(): array
     {
         return [
-            'x-api-key' => UserFixtures::tokenFor('test@example.com'),
+            'x-api-key' => EmployeeFixtures::tokenFor('test@example.com'),
             'Accept' => 'application/ld+json',
         ];
     }

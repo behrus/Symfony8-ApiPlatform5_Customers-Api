@@ -36,7 +36,7 @@ class ApiToken
     #[ORM\ManyToOne(inversedBy: 'apiTokens')]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['api_token:read'])]
-    private User $user;
+    private Employee $employee;
 
     public function __construct()
     {
@@ -62,13 +62,13 @@ class ApiToken
         $this->tokenHash = $tokenHash;
     }
 
-    public function getUser(): User
+    public function getEmployee(): Employee
     {
-        return $this->user;
+        return $this->employee;
     }
 
-    public function setUser(User $user): void
+    public function setEmployee(Employee $employee): void
     {
-        $this->user = $user;
+        $this->employee = $employee;
     }
 }

@@ -6,8 +6,8 @@ use ApiPlatform\Test\ApiTestCase;
 use App\DataFixtures\CityFixtures;
 use App\DataFixtures\CountryFixtures;
 use App\DataFixtures\CustomerFixtures;
-use App\DataFixtures\UserFixtures;
-use App\Entity\User;
+use App\DataFixtures\EmployeeFixtures;
+use App\Entity\Employee;
 use Doctrine\ORM\EntityManagerInterface;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use Liip\TestFixturesBundle\Services\DatabaseTools\AbstractDatabaseTool;
@@ -33,7 +33,7 @@ class CustomerFilterTest extends ApiTestCase
         $this->databaseTool = $this->client->getContainer()->get(DatabaseToolCollection::class)->get();
 
         $this->databaseTool->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
             CountryFixtures::class,
             CityFixtures::class,
             CustomerFixtures::class,
@@ -92,7 +92,7 @@ class CustomerFilterTest extends ApiTestCase
     {
         $response = $this->client->request('GET', '/api/customers?'.$query, [
             'headers' => [
-                'x-api-key' => $this->getUserApiToken(),
+                'x-api-key' => $this->getEmployeeApiToken(),
                 'Accept' => 'application/ld+json',
             ],
         ]);
@@ -114,11 +114,11 @@ class CustomerFilterTest extends ApiTestCase
         return array_map(static fn (array $customer): string => $customer['name'], $member);
     }
 
-    private function getUserApiToken(): string
+    private function getEmployeeApiToken(): string
     {
-        $userRepository = $this->entityManager->getRepository(User::class);
-        $user = $userRepository->findOneBy(['email' => 'test@example.com']);
+        $employeeRepository = $this->entityManager->getRepository(Employee::class);
+        $employee = $employeeRepository->findOneBy(['email' => 'test@example.com']);
 
-        return UserFixtures::tokenFor($user->getEmail());
+        return EmployeeFixtures::tokenFor($employee->getEmail());
     }
 }

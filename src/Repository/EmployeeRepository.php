@@ -3,7 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\ApiToken;
-use App\Entity\User;
+use App\Entity\Employee;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
@@ -11,26 +11,26 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
 
 /**
- * @extends ServiceEntityRepository<User>
+ * @extends ServiceEntityRepository<Employee>
  *
- * @method User|null find($id, $lockMode = null, $lockVersion = null)
- * @method User|null findOneBy(array<string, mixed> $criteria, array<string, string>|null $orderBy = null)
- * @method User[]    findAll()
- * @method User[]    findBy(array<string, mixed> $criteria, array<string, string>|null $orderBy = null, $limit = null, $offset = null)
+ * @method Employee|null find($id, $lockMode = null, $lockVersion = null)
+ * @method Employee|null findOneBy(array<string, mixed> $criteria, array<string, string>|null $orderBy = null)
+ * @method Employee[]    findAll()
+ * @method Employee[]    findBy(array<string, mixed> $criteria, array<string, string>|null $orderBy = null, $limit = null, $offset = null)
  */
-class UserRepository extends ServiceEntityRepository implements PasswordUpgraderInterface
+class EmployeeRepository extends ServiceEntityRepository implements PasswordUpgraderInterface
 {
     private ApiTokenRepository $apiTokenRepository;
 
     public function __construct(ManagerRegistry $registry, ApiTokenRepository $apiTokenRepository)
     {
-        parent::__construct($registry, User::class);
+        parent::__construct($registry, Employee::class);
         $this->apiTokenRepository = $apiTokenRepository;
     }
 
-    public function findByApiToken(string $apiToken): ?User
+    public function findByApiToken(string $apiToken): ?Employee
     {
-        return $this->apiTokenRepository->findOneBy(['tokenHash' => ApiToken::hash($apiToken)])?->getUser();
+        return $this->apiTokenRepository->findOneBy(['tokenHash' => ApiToken::hash($apiToken)])?->getEmployee();
     }
 
     /**
@@ -38,7 +38,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
      */
     public function upgradePassword(PasswordAuthenticatedUserInterface $user, string $newHashedPassword): void
     {
-        if (!$user instanceof User) {
+        if (!$user instanceof Employee) {
             throw new UnsupportedUserException(sprintf('Instances of "%s" are not supported.', $user::class));
         }
 
@@ -48,7 +48,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     }
 
     //    /**
-    //     * @return User[] Returns an array of User objects
+    //     * @return Employee[] Returns an array of Employee objects
     //     */
     //    public function findByExampleField($value): array
     //    {
@@ -62,7 +62,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     //        ;
     //    }
 
-    //    public function findOneBySomeField($value): ?User
+    //    public function findOneBySomeField($value): ?Employee
     //    {
     //        return $this->createQueryBuilder('u')
     //            ->andWhere('u.exampleField = :val')
