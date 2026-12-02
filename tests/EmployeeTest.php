@@ -148,6 +148,134 @@ class EmployeeTest extends ApiTestCase
         $this->assertSame(['ROLE_ADMIN', 'ROLE_EMPLOYEE'], $response->toArray()['roles']);
     }
 
+    public function testCreateEmployeeStoresNoPasswordFromTheRequest(): void
+    {
+        $this->client->request('POST', '/api/employees', [
+            'headers' => $this->headers('admin@example.com'),
+            'json' => ['email' => 'new@example.com', 'password' => 'plain-text-secret'],
+        ]);
+
+        $this->assertResponseStatusCodeSame(201);
+        // The placeholder from the entity: no password can ever match it.
+        $this->assertSame('!', $this->storedPassword('new@example.com'));
+    }
+
+    public function testPatchDoesNotChangeThePassword(): void
+    {
+        $before = $this->storedPassword('test@example.com');
+
+        $this->patch($this->idOfEmployee('test@example.com'), ['password' => 'plain-text-secret']);
+
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertSame($before, $this->storedPassword('test@example.com'));
+    }
+
+    /**
+     * @param array<string, mixed>|null $body
+     */
+    #[DataProvider('adminOnlyOperations')]
+    public function testOperationsAreForbiddenForNormalEmployee(string $method, string $path, ?array $body): void
+    {
+        $employeesBefore = $this->employeeRows();
+        $tokensBefore = $this->tokenRows();
+        $headers = $this->headers('test@example.com');
+        if ('PATCH' === $method) {
+            $headers['Content-Type'] = 'application/merge-patch+json';
+        }
+        $options = ['headers' => $headers];
+        if (null !== $body) {
+            $options['json'] = $body;
+        }
+
+        $this->client->request($method, str_replace('{id}', (string) $this->idOfEmployee('admin@example.com'), $path), $options);
+
+        $this->assertResponseStatusCodeSame(403);
+        $this->assertSame($employeesBefore, $this->employeeRows());
+        $this->assertSame($tokensBefore, $this->tokenRows());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, array<string, mixed>|null}>
+     */
+    public static function adminOnlyOperations(): iterable
+    {
+        yield 'get item' => ['GET', '/api/employees/{id}', null];
+        yield 'post' => ['POST', '/api/employees', ['email' => 'new@example.com']];
+        yield 'patch' => ['PATCH', '/api/employees/{id}', ['roles' => []]];
+        yield 'delete' => ['DELETE', '/api/employees/{id}', null];
+    }
+
+    public function testAdminDeletesAnEmployeeAndTheTokenGoesWithIt(): void
+    {
+        $id = $this->idOfEmployee('test@example.com');
+        $this->assertSame(1, $this->tokenCountOf($id));
+
+        $this->client->request('DELETE', '/api/employees/'.$id, [
+            'headers' => $this->headers('admin@example.com'),
+        ]);
+
+        $this->assertResponseStatusCodeSame(204);
+        $this->entityManager->clear();
+        $this->assertNull($this->entityManager->getRepository(Employee::class)->findOneBy(['email' => 'test@example.com']));
+        $this->assertSame(0, $this->tokenCountOf($id));
+        // Only the token of the admin is left.
+        $this->assertCount(1, $this->tokenRows());
+
+        $this->client->request('GET', '/api/countries', [
+            'headers' => $this->headers('test@example.com'),
+        ]);
+        $this->assertResponseStatusCodeSame(401);
+
+        $response = $this->client->request('GET', '/api/employees', [
+            'headers' => $this->headers('admin@example.com'),
+        ]);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(['admin@example.com'], array_column($response->toArray()['hydra:member'], 'email'));
+    }
+
+    public function testPatchCanPromoteAnEmployeeToAdmin(): void
+    {
+        $this->client->request('GET', '/api/employees', ['headers' => $this->headers('test@example.com')]);
+        $this->assertResponseStatusCodeSame(403);
+
+        $response = $this->patch($this->idOfEmployee('test@example.com'), ['roles' => ['ROLE_ADMIN']]);
+
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertSame(['ROLE_ADMIN', 'ROLE_EMPLOYEE'], $response->toArray()['roles']);
+        $this->client->request('GET', '/api/employees', ['headers' => $this->headers('test@example.com')]);
+        $this->assertResponseIsSuccessful();
+    }
+
+    public function testPatchCanTakeTheAdminRoleAway(): void
+    {
+        $this->client->request('GET', '/api/employees', ['headers' => $this->headers('admin@example.com')]);
+        $this->assertResponseIsSuccessful();
+
+        $this->patch($this->idOfEmployee('admin@example.com'), ['roles' => []]);
+
+        $this->assertResponseStatusCodeSame(200);
+        $this->client->request('GET', '/api/employees', ['headers' => $this->headers('admin@example.com')]);
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    private function storedPassword(string $email): string
+    {
+        return (string) $this->entityManager->getConnection()->fetchOne('SELECT password FROM `employee` WHERE email = ?', [$email]);
+    }
+
+    private function tokenCountOf(int $employeeId): int
+    {
+        return (int) $this->entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM api_token WHERE employee_id = ?', [$employeeId]);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function tokenRows(): array
+    {
+        return $this->entityManager->getConnection()->fetchAllAssociative('SELECT * FROM api_token ORDER BY id');
+    }
+
     private function idOfEmployee(string $email): int
     {
         return $this->entityManager->getRepository(Employee::class)->findOneBy(['email' => $email])->getId();
@@ -179,10 +307,9 @@ class EmployeeTest extends ApiTestCase
      */
     private function headers(string $email): array
     {
-        $employee = $this->entityManager->getRepository(Employee::class)->findOneBy(['email' => $email]);
-
+        // From the fixtures, not from the database: the employee may be deleted by the test.
         return [
-            'x-api-key' => EmployeeFixtures::tokenFor($employee->getEmail()),
+            'x-api-key' => EmployeeFixtures::tokenFor($email),
             'Accept' => 'application/ld+json',
             'Content-Type' => 'application/ld+json',
         ];
