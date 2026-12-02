@@ -8,16 +8,18 @@ use App\DataFixtures\CountryFixtures;
 use App\DataFixtures\EmployeeFixtures;
 use App\Entity\City;
 use App\Entity\Country;
-use App\Entity\Employee;
 use App\Tests\Support\FindsFixtureIds;
+use App\Tests\Support\UsesEmployeeToken;
 use Doctrine\ORM\EntityManagerInterface;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use Liip\TestFixturesBundle\Services\DatabaseTools\AbstractDatabaseTool;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 class CityTest extends ApiTestCase
 {
     use FindsFixtureIds;
+    use UsesEmployeeToken;
 
     protected static ?bool $alwaysBootKernel = true;
 
@@ -29,7 +31,7 @@ class CityTest extends ApiTestCase
     protected function setUp(): void
     {
         $this->client = $this->createClient();
-        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
+        $this->entityManager = $this->client->getContainer()->get('doctrine.orm.entity_manager');
         $this->databaseTool = $this->client->getContainer()->get(DatabaseToolCollection::class)->get();
     }
 
@@ -108,7 +110,7 @@ class CityTest extends ApiTestCase
             CityFixtures::class,
         ]);
         $apiToken = $this->getEmployeeApiToken();
-        $response = $this->client->request('GET', '/api/cities/'.$this->idOf(City::class, 'Berlin'), [
+        $this->client->request('GET', '/api/cities/'.$this->idOf(City::class, 'Berlin'), [
             'headers' => [
                 'x-api-key' => $apiToken,
                 'Accept' => 'application/ld+json',
@@ -116,7 +118,6 @@ class CityTest extends ApiTestCase
             ],
         ]);
 
-        // dd($response);
         $this->assertResponseIsSuccessful();
         $this->assertJsonContains([
             '@context' => '/api/contexts/City',
@@ -127,14 +128,6 @@ class CityTest extends ApiTestCase
                 '@type' => 'Country',
             ],
         ]);
-    }
-
-    private function getEmployeeApiToken(): string
-    {
-        $employeeRepository = $this->entityManager->getRepository(Employee::class);
-        $employee = $employeeRepository->findOneBy(['email' => 'test@example.com']);
-
-        return EmployeeFixtures::tokenFor($employee->getEmail());
     }
 
     public function testUpdateCitySuccess(): void
@@ -217,7 +210,48 @@ class CityTest extends ApiTestCase
         $this->assertSame('Germany', $city->getCountry()->getName());
     }
 
-    public function testCreateCitytFailed(): void
+    #[DataProvider('writeOperations')]
+    public function testSentCountryIsIgnored(string $method): void
+    {
+        $this->databaseTool->loadFixtures([
+            EmployeeFixtures::class,
+            CountryFixtures::class,
+            CityFixtures::class,
+        ]);
+        $france = new Country();
+        $france->setName('France');
+        $this->entityManager->persist($france);
+        $this->entityManager->flush();
+        $franceId = $france->getId();
+        $path = 'POST' === $method ? '/api/cities' : '/api/cities/'.$this->idOf(City::class, 'Berlin');
+
+        $this->client->request($method, $path, [
+            'headers' => [
+                'x-api-key' => $this->getEmployeeApiToken(),
+                'Accept' => 'application/ld+json',
+                'Content-Type' => 'PATCH' === $method ? 'application/merge-patch+json' : 'application/ld+json',
+            ],
+            'json' => ['name' => 'Bochum', 'country' => '/api/countries/'.$franceId],
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $this->entityManager->clear();
+        $city = $this->entityManager->getRepository(City::class)->findOneBy(['name' => 'Bochum']);
+        $this->assertSame('Germany', $city->getCountry()->getName());
+        $this->assertSame(0, $this->entityManager->getRepository(City::class)->count(['country' => $franceId]));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function writeOperations(): iterable
+    {
+        yield 'post' => ['POST'];
+        yield 'put' => ['PUT'];
+        yield 'patch' => ['PATCH'];
+    }
+
+    public function testCreateCityWithNonStringNameIsRejected(): void
     {
         $this->databaseTool->loadFixtures([
             EmployeeFixtures::class,

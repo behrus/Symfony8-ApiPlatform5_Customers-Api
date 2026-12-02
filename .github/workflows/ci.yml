@@ -56,6 +56,10 @@ jobs:
       - name: Code style (PHP CS Fixer)
         run: vendor/bin/php-cs-fixer fix --dry-run --diff --show-progress=none
 
+      - name: Dump the container for PHPStan
+        # PHPStan reads the service types from the dev container (see containerXmlPath in phpstan.dist.neon).
+        run: php bin/console cache:warmup --env=dev
+
       - name: Static analysis (PHPStan)
         run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
 

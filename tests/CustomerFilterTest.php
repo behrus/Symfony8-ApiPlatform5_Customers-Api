@@ -7,8 +7,7 @@ use App\DataFixtures\CityFixtures;
 use App\DataFixtures\CountryFixtures;
 use App\DataFixtures\CustomerFixtures;
 use App\DataFixtures\EmployeeFixtures;
-use App\Entity\Employee;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Tests\Support\UsesEmployeeToken;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use Liip\TestFixturesBundle\Services\DatabaseTools\AbstractDatabaseTool;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -19,17 +18,17 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 class CustomerFilterTest extends ApiTestCase
 {
+    use UsesEmployeeToken;
+
     protected static ?bool $alwaysBootKernel = true;
 
     private HttpClientInterface $client;
-    private EntityManagerInterface $entityManager;
 
     private AbstractDatabaseTool $databaseTool;
 
     protected function setUp(): void
     {
         $this->client = $this->createClient();
-        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
         $this->databaseTool = $this->client->getContainer()->get(DatabaseToolCollection::class)->get();
 
         $this->databaseTool->loadFixtures([
@@ -112,13 +111,5 @@ class CustomerFilterTest extends ApiTestCase
     private function names(array $member): array
     {
         return array_map(static fn (array $customer): string => $customer['name'], $member);
-    }
-
-    private function getEmployeeApiToken(): string
-    {
-        $employeeRepository = $this->entityManager->getRepository(Employee::class);
-        $employee = $employeeRepository->findOneBy(['email' => 'test@example.com']);
-
-        return EmployeeFixtures::tokenFor($employee->getEmail());
     }
 }

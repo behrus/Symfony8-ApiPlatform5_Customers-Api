@@ -23,7 +23,7 @@ class CreateApiTokenCommandTest extends ApiTestCase
     protected function setUp(): void
     {
         $this->client = $this->createClient();
-        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
+        $this->entityManager = $this->client->getContainer()->get('doctrine.orm.entity_manager');
         $this->client->getContainer()->get(DatabaseToolCollection::class)->get()->loadFixtures([
             EmployeeFixtures::class,
         ]);

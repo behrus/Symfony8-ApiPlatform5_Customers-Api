@@ -10,6 +10,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\HasLifecycleCallbacks]
 class Address
 {
+    use TimestampableTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -75,34 +77,6 @@ class Address
     public function setZipcode(string $zipcode): void
     {
         $this->zipcode = $zipcode;
-    }
-
-    #[ORM\PrePersist]
-    #[ORM\PreUpdate]
-    public function updatedTimestamps(): void
-    {
-        $dateTimeNow = new \DateTimeImmutable();
-        $this->setUpdatedAt();
-        if ($this->getCreatedAt() === null) {
-            $this->createdAt = new \DateTimeImmutable();
-        }
-    }
-
-    public function getCreatedAt(): ?\DateTimeImmutable
-    {
-        return $this->createdAt;
-    }
-
-    public function getUpdatedAt(): ?\DateTimeImmutable
-    {
-        return $this->updatedAt;
-    }
-
-    public function setUpdatedAt(): self
-    {
-        $this->updatedAt = new \DateTimeImmutable();
-
-        return $this;
     }
 
     public function getCustomer(): Customer

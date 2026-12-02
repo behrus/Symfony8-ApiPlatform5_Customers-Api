@@ -6,8 +6,8 @@ use ApiPlatform\Test\ApiTestCase;
 use App\DataFixtures\CountryFixtures;
 use App\DataFixtures\EmployeeFixtures;
 use App\Entity\Country;
-use App\Entity\Employee;
 use App\Tests\Support\FindsFixtureIds;
+use App\Tests\Support\UsesEmployeeToken;
 use Doctrine\ORM\EntityManagerInterface;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use Liip\TestFixturesBundle\Services\DatabaseTools\AbstractDatabaseTool;
@@ -16,6 +16,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 class CountryTest extends ApiTestCase
 {
     use FindsFixtureIds;
+    use UsesEmployeeToken;
 
     protected static ?bool $alwaysBootKernel = true;
 
@@ -27,7 +28,7 @@ class CountryTest extends ApiTestCase
     protected function setUp(): void
     {
         $this->client = $this->createClient();
-        $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
+        $this->entityManager = $this->client->getContainer()->get('doctrine.orm.entity_manager');
         $this->databaseTool = $this->client->getContainer()->get(DatabaseToolCollection::class)->get();
     }
 
@@ -79,7 +80,6 @@ class CountryTest extends ApiTestCase
             ],
         ]);
 
-        // dd($response);
         $this->assertResponseIsSuccessful();
         $this->assertJsonContains([
             '@context' => '/api/contexts/Country',
@@ -112,28 +112,4 @@ class CountryTest extends ApiTestCase
         $this->entityManager->clear();
         $this->assertSame('Germany', $this->entityManager->getRepository(Country::class)->find($id)->getName());
     }
-
-    private function getEmployeeApiToken(): string
-    {
-        $employeeRepository = $this->entityManager->getRepository(Employee::class);
-        $employee = $employeeRepository->findOneBy(['email' => 'test@example.com']);
-
-        return EmployeeFixtures::tokenFor($employee->getEmail());
-    }
-
-    /*        public function testInvalidToken(): void
-            {
-                $this->client->request('PUT', '/api/products/1', [
-                    'headers' => ['x-api-token' => 'fake-token'],
-                    'json'    => [
-                        'description' => 'An updated description',
-                    ]
-                ]);
-
-                $this->assertResponseStatusCodeSame(401);
-                $this->assertJsonContains([
-                    'message'         => 'Invalid credentials.',
-                ]);
-            }
-    */
 }
