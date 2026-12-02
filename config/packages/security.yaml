@@ -20,6 +20,7 @@ security:
             # No session: every request must send the x-api-key header, so a deleted token stops working at once.
             stateless: true
             provider: app_user_provider
+            user_checker: App\Security\EmployeeChecker
             custom_authenticator: App\Security\ApiTokenAuthenticator
 
             # Activate different ways to authenticate:

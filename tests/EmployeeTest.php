@@ -209,6 +209,8 @@ class EmployeeTest extends ApiTestCase
     {
         $id = $this->idOfEmployee('test@example.com');
         $this->assertSame(1, $this->tokenCountOf($id));
+        // An active employee cannot be deleted: he is deactivated first (see EmployeeLifecycleTest).
+        $this->patch($id, ['active' => false]);
 
         $this->client->request('DELETE', '/api/employees/'.$id, [
             'headers' => $this->headers('admin@example.com'),

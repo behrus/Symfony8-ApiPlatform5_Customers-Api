@@ -2,8 +2,16 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Delete;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
 use App\Repository\EmployeeRepository;
+use App\State\CreateEmployeeProcessor;
+use App\State\DeleteEmployeeProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -19,6 +27,13 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_EMAIL', fields: ['email'])]
 #[UniqueEntity(fields: ['email'], message: 'There is already an employee with this email')]
 #[ApiResource(
+    operations: [
+        new GetCollection(),
+        new Get(),
+        new Post(processor: CreateEmployeeProcessor::class),
+        new Patch(),
+        new Delete(processor: DeleteEmployeeProcessor::class),
+    ],
     normalizationContext: ['groups' => ['employee:read']],
     denormalizationContext: ['groups' => ['employee:write']],
     security: "is_granted('ROLE_ADMIN')",
@@ -61,6 +76,17 @@ class Employee implements UserInterface, PasswordAuthenticatedUserInterface
      */
     #[ORM\Column]
     private string $password = '!';
+
+    /** Set when the employee is deactivated; the API shows it as the boolean "active". */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $deactivatedAt = null;
+
+    /** The admin who created this employee. Set by the server; NULL when he is deleted or for employees from the console or fixtures. */
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    #[Groups(['employee:read'])]
+    #[ApiProperty(readableLink: false)]
+    private ?self $createdBy = null;
 
     /** @var Collection<int, ApiToken> */
     #[ORM\OneToMany(
@@ -145,6 +171,32 @@ class Employee implements UserInterface, PasswordAuthenticatedUserInterface
         $this->password = $password;
 
         return $this;
+    }
+
+    #[Groups(['employee:read', 'employee:write'])]
+    public function isActive(): bool
+    {
+        return null === $this->deactivatedAt;
+    }
+
+    public function setActive(bool $active): void
+    {
+        $this->deactivatedAt = $active ? null : ($this->deactivatedAt ?? new \DateTimeImmutable());
+    }
+
+    public function getDeactivatedAt(): ?\DateTimeImmutable
+    {
+        return $this->deactivatedAt;
+    }
+
+    public function getCreatedBy(): ?self
+    {
+        return $this->createdBy;
+    }
+
+    public function setCreatedBy(?self $createdBy): void
+    {
+        $this->createdBy = $createdBy;
     }
 
     /**
