@@ -54,10 +54,32 @@ class LogRequestAndResponseEventListenerTest extends TestCase
         $this->assertSame(200, $logger->records[0]['context']['status']);
     }
 
+    public function testJsonRequestBodyIsLogged(): void
+    {
+        $logger = $this->terminate('{"name":"Anna","email":"anna@example.com"}');
+
+        $this->assertSame(['name' => 'Anna', 'email' => 'anna@example.com'], $logger->records[0]['context']['request body']);
+    }
+
+    public function testPasswordInTheBodyIsMasked(): void
+    {
+        $logger = $this->terminate('{"email":"e@example.com","password":"plain-text-secret"}');
+
+        $this->assertSame(['email' => 'e@example.com', 'password' => '***'], $logger->records[0]['context']['request body']);
+        $this->assertStringNotContainsString('plain-text-secret', json_encode($logger->records, \JSON_THROW_ON_ERROR));
+    }
+
+    public function testBodyThatIsNotJsonIsLoggedAsEmptyFormData(): void
+    {
+        $logger = $this->terminate('this is not json');
+
+        $this->assertSame([], $logger->records[0]['context']['request body']);
+    }
+
     /**
      * Runs the listener with a request that carries all three secret headers.
      */
-    private function terminate(): object
+    private function terminate(string $body = ''): object
     {
         $logger = new class extends AbstractLogger {
             /** @var list<array{level: mixed, message: string|\Stringable, context: array<string, mixed>}> */
@@ -73,7 +95,7 @@ class LogRequestAndResponseEventListenerTest extends TestCase
             'HTTP_AUTHORIZATION' => 'Bearer '.self::TOKEN,
             'HTTP_COOKIE' => 'PHPSESSID='.self::TOKEN,
             'HTTP_ACCEPT' => 'application/ld+json',
-        ]);
+        ], $body);
         $event = new TerminateEvent($this->createStub(HttpKernelInterface::class), $request, new Response('{"ok":true}'));
 
         (new LogRequestAndResponseEventListener($logger))->onKernelTerminate($event);
