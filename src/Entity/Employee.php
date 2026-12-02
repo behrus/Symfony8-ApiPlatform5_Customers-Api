@@ -64,7 +64,6 @@ class Employee implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToMany(
         targetEntity: ApiToken::class,
         mappedBy: 'employee',
-        fetch: 'EAGER',
         orphanRemoval: true
     )]
     #[Assert\Valid]
