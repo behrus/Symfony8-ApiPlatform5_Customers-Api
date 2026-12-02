@@ -12,6 +12,7 @@ use ApiPlatform\Metadata\Post;
 use App\Repository\EmployeeRepository;
 use App\State\CreateEmployeeProcessor;
 use App\State\DeleteEmployeeProcessor;
+use App\Validator\AtLeastOneActiveAdmin;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -25,6 +26,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: EmployeeRepository::class)]
 #[ORM\HasLifecycleCallbacks]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_EMAIL', fields: ['email'])]
+#[AtLeastOneActiveAdmin]
 #[UniqueEntity(fields: ['email'], message: 'There is already an employee with this email')]
 #[ApiResource(
     operations: [
@@ -171,6 +173,15 @@ class Employee implements UserInterface, PasswordAuthenticatedUserInterface
         $this->password = $password;
 
         return $this;
+    }
+
+    /**
+     * Strict check of the stored roles. Unlike getRoles() it is safe for invalid input (an array as a role),
+     * which the validation of the roles refuses with its own violation.
+     */
+    public function hasAdminRole(): bool
+    {
+        return \in_array('ROLE_ADMIN', $this->roles, true);
     }
 
     #[Groups(['employee:read', 'employee:write'])]
