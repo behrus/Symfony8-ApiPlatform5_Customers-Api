@@ -250,6 +250,8 @@ class EmployeeTest extends ApiTestCase
 
     public function testPatchCanTakeTheAdminRoleAway(): void
     {
+        // Another active admin must exist, otherwise the last admin cannot step down (see LastAdminTest).
+        $this->patch($this->idOfEmployee('test@example.com'), ['roles' => ['ROLE_ADMIN']]);
         $this->client->request('GET', '/api/employees', ['headers' => $this->headers('admin@example.com')]);
         $this->assertResponseIsSuccessful();
 
