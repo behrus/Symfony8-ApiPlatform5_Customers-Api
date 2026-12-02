@@ -67,15 +67,12 @@ class Employee implements UserInterface, PasswordAuthenticatedUserInterface
         fetch: 'EAGER',
         orphanRemoval: true
     )]
-    #[Assert\Valid]
     private Collection $apiTokens;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
-    #[Groups(['address:read', 'city:write', 'city:read'])]
     private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
-    #[Groups(['address:read', 'city:write', 'city:read'])]
     private ?\DateTimeImmutable $updatedAt = null;
 
     public function __construct()
