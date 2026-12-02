@@ -50,7 +50,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     ],
     normalizationContext: ['groups' => ['customer:read']],
     denormalizationContext: ['groups' => ['customer:write']],
-    security: 'is_granted("ROLE_USER")',
+    security: 'is_granted("ROLE_EMPLOYEE")',
     stateOptions: new Options(entityClass: Customer::class),
 )]
 #[Map(source: Customer::class)]

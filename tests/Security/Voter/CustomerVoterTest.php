@@ -3,7 +3,7 @@
 namespace App\Tests\Security\Voter;
 
 use App\ApiResource\CustomerResource;
-use App\Entity\User;
+use App\Entity\Employee;
 use App\Security\Voter\CustomerVoter;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -19,11 +19,11 @@ class CustomerVoterTest extends TestCase
         $this->assertSame(VoterInterface::ACCESS_GRANTED, $result);
     }
 
-    public function testNormalUserIsDeniedWithReason(): void
+    public function testNormalEmployeeIsDeniedWithReason(): void
     {
         $vote = new Vote();
 
-        $result = (new CustomerVoter())->vote($this->token(['ROLE_USER']), new CustomerResource(), [CustomerVoter::DELETE], $vote);
+        $result = (new CustomerVoter())->vote($this->token(['ROLE_EMPLOYEE']), new CustomerResource(), [CustomerVoter::DELETE], $vote);
 
         $this->assertSame(VoterInterface::ACCESS_DENIED, $result);
         $this->assertSame(['Only admins may delete customers.'], $vote->reasons);
@@ -48,6 +48,6 @@ class CustomerVoterTest extends TestCase
      */
     private function token(array $roles): UsernamePasswordToken
     {
-        return new UsernamePasswordToken(new User(), 'main', $roles);
+        return new UsernamePasswordToken(new Employee(), 'main', $roles);
     }
 }

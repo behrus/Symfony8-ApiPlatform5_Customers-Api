@@ -24,7 +24,7 @@ use Symfony\Component\Validator\Constraints as Assert;
     normalizationContext: [
         'groups' => ['country:read', 'city:read'],
     ],
-    security: 'is_granted("ROLE_USER")',
+    security: 'is_granted("ROLE_EMPLOYEE")',
 )]
 class Country
 {

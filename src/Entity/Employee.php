@@ -3,7 +3,7 @@
 namespace App\Entity;
 
 use ApiPlatform\Metadata\ApiResource;
-use App\Repository\UserRepository;
+use App\Repository\EmployeeRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -14,41 +14,41 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
-#[ORM\Entity(repositoryClass: UserRepository::class)]
+#[ORM\Entity(repositoryClass: EmployeeRepository::class)]
 #[ORM\HasLifecycleCallbacks]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_EMAIL', fields: ['email'])]
-#[UniqueEntity(fields: ['email'], message: 'There is already a user with this email')]
+#[UniqueEntity(fields: ['email'], message: 'There is already an employee with this email')]
 #[ApiResource(
-    normalizationContext: ['groups' => ['user:read']],
-    denormalizationContext: ['groups' => ['user:write']],
+    normalizationContext: ['groups' => ['employee:read']],
+    denormalizationContext: ['groups' => ['employee:write']],
     security: "is_granted('ROLE_ADMIN')",
 )]
-class User implements UserInterface, PasswordAuthenticatedUserInterface
+class Employee implements UserInterface, PasswordAuthenticatedUserInterface
 {
-    /** Every user has ROLE_USER anyway. A new role has to be added here, or the API refuses it. */
-    private const ROLES = ['ROLE_USER', 'ROLE_ADMIN'];
+    /** Every employee has ROLE_EMPLOYEE anyway. A new role has to be added here, or the API refuses it. */
+    private const ROLES = ['ROLE_EMPLOYEE', 'ROLE_ADMIN'];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['user:read'])]
+    #[Groups(['employee:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 180)]
     #[Assert\NotBlank]
     #[Assert\Length(max: 180)]
     #[Assert\Email]
-    #[Groups(['user:read', 'user:write'])]
+    #[Groups(['employee:read', 'employee:write'])]
     private string $email;
 
     /**
-     * @var list<string> The user roles
+     * @var list<string> The employee roles
      */
     #[ORM\Column]
     #[Assert\Type('list')]
     #[Assert\Unique]
     #[Assert\All([new Assert\Choice(choices: self::ROLES)])]
-    #[Groups(['user:read', 'user:write'])]
+    #[Groups(['employee:read', 'employee:write'])]
     private array $roles = [];
 
     /**
@@ -63,7 +63,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     /** @var Collection<int, ApiToken> */
     #[ORM\OneToMany(
         targetEntity: ApiToken::class,
-        mappedBy: 'user',
+        mappedBy: 'employee',
         fetch: 'EAGER',
         orphanRemoval: true
     )]
@@ -101,7 +101,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
-     * A visual identifier that represents this user.
+     * A visual identifier that represents this employee.
      *
      * @see UserInterface
      */
@@ -118,8 +118,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getRoles(): array
     {
         $roles = $this->roles;
-        // guarantee every user at least has ROLE_USER
-        $roles[] = 'ROLE_USER';
+        // guarantee every employee at least has ROLE_EMPLOYEE
+        $roles[] = 'ROLE_EMPLOYEE';
 
         return array_unique($roles);
     }
@@ -161,7 +161,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
         if (!$this->apiTokens->contains($apiToken)) {
             $this->apiTokens->add($apiToken);
-            $apiToken->setUser($this);
+            $apiToken->setEmployee($this);
         }
 
         return $this;

@@ -6,10 +6,10 @@ use ApiPlatform\Test\ApiTestCase;
 use App\DataFixtures\CityFixtures;
 use App\DataFixtures\CountryFixtures;
 use App\DataFixtures\CustomerFixtures;
-use App\DataFixtures\UserFixtures;
+use App\DataFixtures\EmployeeFixtures;
 use App\Entity\Address;
 use App\Entity\Customer;
-use App\Entity\User;
+use App\Entity\Employee;
 use App\Message\CustomerCreated;
 use App\Tests\Support\FindsFixtureIds;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -32,14 +32,14 @@ class CustomerTest extends ApiTestCase
         $this->client = $this->createClient();
         $this->entityManager = $this->client->getContainer()->get('doctrine')->getManager();
         $this->client->getContainer()->get(DatabaseToolCollection::class)->get()->loadFixtures([
-            UserFixtures::class,
+            EmployeeFixtures::class,
             CountryFixtures::class,
             CityFixtures::class,
             CustomerFixtures::class,
         ]);
     }
 
-    public function testDeleteIsForbiddenForNormalUser(): void
+    public function testDeleteIsForbiddenForNormalEmployee(): void
     {
         $id = $this->firstCustomerId();
 
@@ -259,10 +259,10 @@ class CustomerTest extends ApiTestCase
      */
     private function headers(string $email): array
     {
-        $user = $this->entityManager->getRepository(User::class)->findOneBy(['email' => $email]);
+        $employee = $this->entityManager->getRepository(Employee::class)->findOneBy(['email' => $email]);
 
         return [
-            'x-api-key' => UserFixtures::tokenFor($user->getEmail()),
+            'x-api-key' => EmployeeFixtures::tokenFor($employee->getEmail()),
             'Accept' => 'application/ld+json',
         ];
     }

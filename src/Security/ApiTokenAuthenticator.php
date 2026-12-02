@@ -2,7 +2,7 @@
 
 namespace App\Security;
 
-use App\Repository\UserRepository;
+use App\Repository\EmployeeRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,11 +17,11 @@ use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPasspor
 
 class ApiTokenAuthenticator extends AbstractAuthenticator
 {
-    private UserRepository $userRepository;
+    private EmployeeRepository $employeeRepository;
 
-    public function __construct(UserRepository $userRepository)
+    public function __construct(EmployeeRepository $employeeRepository)
     {
-        $this->userRepository = $userRepository;
+        $this->employeeRepository = $employeeRepository;
     }
 
     public function supports(Request $request): ?bool
@@ -39,13 +39,13 @@ class ApiTokenAuthenticator extends AbstractAuthenticator
 
         return new SelfValidatingPassport(
             new UserBadge($apiToken, function ($apiToken) {
-                $user = $this->userRepository->findByApiToken($apiToken);
+                $employee = $this->employeeRepository->findByApiToken($apiToken);
 
-                if (!$user) {
+                if (!$employee) {
                     throw new UserNotFoundException();
                 }
 
-                return $user;
+                return $employee;
             })
         );
     }

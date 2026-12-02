@@ -4,9 +4,9 @@ namespace App\Tests;
 
 use ApiPlatform\Test\ApiTestCase;
 use App\DataFixtures\CountryFixtures;
-use App\DataFixtures\UserFixtures;
+use App\DataFixtures\EmployeeFixtures;
 use App\Entity\Country;
-use App\Entity\User;
+use App\Entity\Employee;
 use App\Tests\Support\FindsFixtureIds;
 use Doctrine\ORM\EntityManagerInterface;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
@@ -35,10 +35,10 @@ class CountryTest extends ApiTestCase
     {
         $this->databaseTool->loadFixtures([
             CountryFixtures::class,
-            UserFixtures::class,
+            EmployeeFixtures::class,
         ]);
 
-        $apiToken = $this->getUserApiToken();
+        $apiToken = $this->getEmployeeApiToken();
         $response = $this->client->request('GET', '/api/countries', [
             'headers' => [
                 'x-api-key' => $apiToken,
@@ -68,9 +68,9 @@ class CountryTest extends ApiTestCase
     {
         $this->databaseTool->loadFixtures([
             CountryFixtures::class,
-            UserFixtures::class,
+            EmployeeFixtures::class,
         ]);
-        $apiToken = $this->getUserApiToken();
+        $apiToken = $this->getEmployeeApiToken();
         $response = $this->client->request('GET', '/api/countries/'.$this->idOf(Country::class, 'Germany'), [
             'headers' => [
                 'x-api-key' => $apiToken,
@@ -92,14 +92,14 @@ class CountryTest extends ApiTestCase
     {
         $this->databaseTool->loadFixtures([
             CountryFixtures::class,
-            UserFixtures::class,
+            EmployeeFixtures::class,
         ]);
         $id = $this->idOf(Country::class, 'Germany');
 
         foreach ([['POST', '/api/countries'], ['PUT', '/api/countries/'.$id], ['PATCH', '/api/countries/'.$id], ['DELETE', '/api/countries/'.$id]] as [$method, $url]) {
             $this->client->request($method, $url, [
                 'headers' => [
-                    'x-api-key' => $this->getUserApiToken(),
+                    'x-api-key' => $this->getEmployeeApiToken(),
                     'Accept' => 'application/ld+json',
                     'Content-Type' => 'PATCH' === $method ? 'application/merge-patch+json' : 'application/ld+json',
                 ],
@@ -113,12 +113,12 @@ class CountryTest extends ApiTestCase
         $this->assertSame('Germany', $this->entityManager->getRepository(Country::class)->find($id)->getName());
     }
 
-    private function getUserApiToken(): string
+    private function getEmployeeApiToken(): string
     {
-        $userRepository = $this->entityManager->getRepository(User::class);
-        $user = $userRepository->findOneBy(['email' => 'test@example.com']);
+        $employeeRepository = $this->entityManager->getRepository(Employee::class);
+        $employee = $employeeRepository->findOneBy(['email' => 'test@example.com']);
 
-        return UserFixtures::tokenFor($user->getEmail());
+        return EmployeeFixtures::tokenFor($employee->getEmail());
     }
 
     /*        public function testInvalidToken(): void
