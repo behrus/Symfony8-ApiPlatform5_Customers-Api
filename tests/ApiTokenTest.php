@@ -7,6 +7,7 @@ use App\DataFixtures\EmployeeFixtures;
 use App\Entity\ApiToken;
 use Doctrine\ORM\EntityManagerInterface;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 class ApiTokenTest extends ApiTestCase
@@ -61,6 +62,30 @@ class ApiTokenTest extends ApiTestCase
         ]);
 
         $this->assertResponseStatusCodeSame(403);
+    }
+
+    #[DataProvider('adminOnlyOperations')]
+    public function testOperationsAreForbiddenForNormalEmployee(string $method): void
+    {
+        $before = $this->tokenRows();
+        $adminTokenId = $this->entityManager->getRepository(ApiToken::class)
+            ->findOneBy(['tokenHash' => ApiToken::hash(EmployeeFixtures::ADMIN_API_TOKEN)])->getId();
+
+        $this->client->request($method, '/api/api_tokens/'.$adminTokenId, [
+            'headers' => $this->headers('test@example.com'),
+        ]);
+
+        $this->assertResponseStatusCodeSame(403);
+        $this->assertSame($before, $this->tokenRows());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function adminOnlyOperations(): iterable
+    {
+        yield 'get item' => ['GET'];
+        yield 'delete' => ['DELETE'];
     }
 
     public function testGetCollectionNeverReturnsTokenOrHash(): void
@@ -134,6 +159,14 @@ class ApiTokenTest extends ApiTestCase
         ]);
 
         $this->assertResponseStatusCodeSame(401);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function tokenRows(): array
+    {
+        return $this->entityManager->getConnection()->fetchAllAssociative('SELECT * FROM api_token ORDER BY id');
     }
 
     /**
