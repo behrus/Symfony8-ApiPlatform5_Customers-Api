@@ -107,18 +107,30 @@ class AddressTest extends ApiTestCase
     }
 
     /**
-     * Uses the admin token: whether a normal employee may delete addresses is not decided yet.
+     * A normal employee may delete an address, not only an admin (decided on 03.12.2026).
      */
-    public function testDeleteRemovesOnlyThisAddress(): void
+    #[DataProvider('employees')]
+    public function testDeleteRemovesOnlyThisAddress(string $email): void
     {
         $id = $this->addressIdOf('Bernd Schmitt');
         $expected = $this->databaseContent();
 
-        $this->client->request('DELETE', '/api/addresses/'.$id, ['headers' => $this->headers('admin@example.com')]);
+        $this->client->request('DELETE', '/api/addresses/'.$id, ['headers' => $this->headers($email)]);
 
         $this->assertResponseStatusCodeSame(204);
         unset($expected['address'][$id]);
         $this->assertSame($expected, $this->databaseContent());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function employees(): array
+    {
+        return [
+            'employee' => ['test@example.com'],
+            'admin' => ['admin@example.com'],
+        ];
     }
 
     /**

@@ -145,7 +145,8 @@ class RequiredFieldsTest extends ApiTestCase
     {
         return $this->client->request($method, $path, [
             'headers' => [
-                'x-api-key' => EmployeeFixtures::tokenFor('test@example.com'),
+                // Only an admin may write cities; customers and addresses are written as a normal employee.
+                'x-api-key' => EmployeeFixtures::tokenFor(str_starts_with($path, '/api/cities') ? 'admin@example.com' : 'test@example.com'),
                 'Accept' => 'application/ld+json',
                 'Content-Type' => 'PATCH' === $method ? 'application/merge-patch+json' : 'application/ld+json',
             ],

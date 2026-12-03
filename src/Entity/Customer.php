@@ -42,6 +42,8 @@ class Customer
         targetEntity: Address::class,
         mappedBy: 'customer',
         cascade: ['persist'],
+        // EAGER: Doctrine loads the addresses of all customers of a list in one extra query, not one per customer (N+1).
+        fetch: 'EAGER',
         orphanRemoval: true
     )]
     #[ORM\JoinColumn(nullable: false)]

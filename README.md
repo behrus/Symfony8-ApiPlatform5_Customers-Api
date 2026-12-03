@@ -36,7 +36,7 @@ A prototype REST API for managing the customer contacts of a company, built with
 ## At a glance
 
 - One installation serves one company. Its employees use the API with a token (`x-api-key`); customers are only data records. Only customers have addresses.
-- An **employee** (`ROLE_EMPLOYEE`) reads, creates and changes customers, addresses and cities, and reads countries. An **admin** (`ROLE_ADMIN`) can do the same and also deletes customers (soft delete), manages employees, and lists, gets and deletes tokens.
+- An **employee** (`ROLE_EMPLOYEE`) reads, creates and changes customers and addresses, deletes addresses, and reads cities and countries. An **admin** (`ROLE_ADMIN`) can do the same and also creates and changes cities, deletes customers (soft delete), manages employees, and lists, gets and deletes tokens.
 - A leaving employee is deactivated (`PATCH` with `{"active": false}`): the token stops working at once. Only a deactivated employee can be deleted (`409` otherwise). The last active admin cannot be removed (`422`).
 - Backend only: no frontend, no login, no registration. Germany only: postal codes have 5 digits.
 
@@ -100,7 +100,7 @@ The 2026 upgrade was done together with Claude Code (started in PhpStorm and in 
 - **Refactoring:** I suggested the refactorings (for example renaming `User` to `Employee`); Claude did them in small steps with tests.
 - **Guardrails:** `.claude/settings.json` denies `git commit*`, `git push*` and reading `.env.local` for Claude. Claude suggests a commit message; I review, commit and push.
 - **Rules:** verify before changing, plan first, small steps, checks after every change.
-- **Review with subagents:** four reviewers (code, database, security, tests), a check runner and a report writer produced a report of 30 findings; 24 are fixed, 6 wait for decisions (as of 2 December 2026). The agents are set up locally and are not part of this repository, and the report is not published.
+- **Review with subagents:** four reviewers (code, database, security, tests), a check runner and a report writer produced a report of 30 findings; 29 are handled (fixed, or decided to leave as they are), 1 waits for a decision (as of 3 December 2026). The agents are set up locally and are not part of this repository, and the report is not published.
 
 Details and examples: [docs/ai-workflow.md](docs/ai-workflow.md).
 
@@ -200,7 +200,7 @@ This is a prototype, not meant for production. The main points (all of them with
 - No login and no registration; tokens do not expire.
 - Addresses inside `PUT` or `PATCH /api/customers` are ignored.
 - `PUT` is not a strict replace (`standard_put: false`); not tested again with the API Platform fix yet.
-- House numbers are limited to 5 characters; city names are not verified.
+- House numbers are limited to 5 characters; city names are not verified and not unique.
 - No anonymisation of soft-deleted customers.
 - Migrations are not tested with old data; failed Messenger messages are not retried automatically.
 
