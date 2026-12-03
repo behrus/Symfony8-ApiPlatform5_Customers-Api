@@ -4,13 +4,21 @@ namespace App\Tests;
 
 use App\Message\CustomerCreated;
 use Doctrine\DBAL\Connection;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Messenger\Bridge\Doctrine\Transport\DoctrineTransport;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
+use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
+use Symfony\Component\Messenger\Exception\TransportException;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\ErrorDetailsStamp;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
 use Symfony\Component\Messenger\Stamp\SentToFailureTransportStamp;
+use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
@@ -63,6 +71,40 @@ class MessengerFailureTransportTest extends KernelTestCase
         $this->assertInstanceOf(CustomerCreated::class, $envelope->getMessage());
         $this->assertSame(1, $envelope->getMessage()->customerId);
         $this->assertSame('async', $envelope->last(SentToFailureTransportStamp::class)->getOriginalReceiverName());
+    }
+
+    /**
+     * The fallback of CustomerCreatedProcessor when RabbitMQ is down: the message is sent straight to "failed"
+     * with the stamps the worker would add. A person can show it and send it again by hand.
+     */
+    public function testMessageThatRabbitMqDidNotTakeCanBeRetriedByHand(): void
+    {
+        static::getContainer()->get(MessageBusInterface::class)->dispatch(new CustomerCreated(7), [
+            new TransportNamesStamp(['failed']),
+            new SentToFailureTransportStamp('async'),
+            ErrorDetailsStamp::create(new TransportException('Connection refused')),
+        ]);
+
+        $this->assertCount(0, $this->asyncTransport->getSent());
+        $this->assertSame(1, $this->failedTransport->getMessageCount());
+
+        $application = new Application(static::$kernel);
+        $show = new CommandTester($application->find('messenger:failed:show'));
+        $show->execute([]);
+        $this->assertStringContainsString('Connection refused', $show->getDisplay());
+
+        $handled = [];
+        $this->eventDispatcher->addListener(WorkerMessageHandledEvent::class, static function (WorkerMessageHandledEvent $event) use (&$handled): void {
+            $handled[] = $event->getEnvelope();
+        });
+        $retry = new CommandTester($application->find('messenger:failed:retry'));
+        $retry->execute(['--force' => true]);
+
+        $this->assertCount(1, $handled);
+        $this->assertSame(7, $handled[0]->getMessage()->customerId);
+        $this->assertCount(1, $handled[0]->all(HandledStamp::class));
+        $this->assertSame(0, $this->failedTransport->getMessageCount());
+        $this->assertCount(0, $this->asyncTransport->getSent());
     }
 
     private function failHandling(Envelope $envelope): void
