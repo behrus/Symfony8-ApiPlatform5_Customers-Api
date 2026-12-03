@@ -24,9 +24,10 @@ use Symfony\Component\Validator\Constraints as Assert;
     operations: [
         new Get(),
         new GetCollection(),
-        new Post(processor: GermanCityProcessor::class),
-        new Put(processor: GermanCityProcessor::class),
-        new Patch(processor: GermanCityProcessor::class),
+        // Employees only read cities and choose one; creating and changing them is the admin's job.
+        new Post(security: 'is_granted("ROLE_ADMIN")', processor: GermanCityProcessor::class),
+        new Put(security: 'is_granted("ROLE_ADMIN")', processor: GermanCityProcessor::class),
+        new Patch(security: 'is_granted("ROLE_ADMIN")', processor: GermanCityProcessor::class),
     ],
     normalizationContext: [
         'groups' => ['address:read', 'city:read'],
@@ -83,9 +84,12 @@ class City
         return $this->name;
     }
 
+    /**
+     * "berlin" and "Berlin" are the same city: the first letter is always stored in upper case.
+     */
     public function setName(string $name): void
     {
-        $this->name = $name;
+        $this->name = mb_ucfirst($name);
     }
 
     public function getCountry(): Country

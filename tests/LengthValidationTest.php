@@ -94,7 +94,8 @@ class LengthValidationTest extends ApiTestCase
             return str_repeat('a', $length - \strlen('@example.com')).'@example.com';
         }
 
-        return str_repeat('ä', $length);
+        // Starts with an upper case letter, because a city name is stored with an upper case first letter.
+        return 'Ä'.str_repeat('ä', $length - 1);
     }
 
     private function post(string $resource, string $field, string $value): ResponseInterface

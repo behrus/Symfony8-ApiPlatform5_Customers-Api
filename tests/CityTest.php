@@ -76,7 +76,7 @@ class CityTest extends ApiTestCase
             CountryFixtures::class,
             CityFixtures::class,
         ]);
-        $apiToken = $this->getEmployeeApiToken();
+        $apiToken = $this->getAdminApiToken();
 
         $this->client->request('POST', '/api/cities', [
             'headers' => [
@@ -137,7 +137,7 @@ class CityTest extends ApiTestCase
             CountryFixtures::class,
             CityFixtures::class,
         ]);
-        $apiToken = $this->getEmployeeApiToken();
+        $apiToken = $this->getAdminApiToken();
         $cityId = $this->idOf(City::class, 'Berlin');
         $countryId = $this->idOf(Country::class, 'Germany');
         $this->client->request('PUT', '/api/cities/'.$cityId, [
@@ -192,7 +192,7 @@ class CityTest extends ApiTestCase
             CountryFixtures::class,
             CityFixtures::class,
         ]);
-        $apiToken = $this->getEmployeeApiToken();
+        $apiToken = $this->getAdminApiToken();
 
         $response = $this->client->request('POST', '/api/cities', [
             'headers' => [
@@ -227,7 +227,7 @@ class CityTest extends ApiTestCase
 
         $this->client->request($method, $path, [
             'headers' => [
-                'x-api-key' => $this->getEmployeeApiToken(),
+                'x-api-key' => $this->getAdminApiToken(),
                 'Accept' => 'application/ld+json',
                 'Content-Type' => 'PATCH' === $method ? 'application/merge-patch+json' : 'application/ld+json',
             ],
@@ -239,6 +239,74 @@ class CityTest extends ApiTestCase
         $city = $this->entityManager->getRepository(City::class)->findOneBy(['name' => 'Bochum']);
         $this->assertSame('Germany', $city->getCountry()->getName());
         $this->assertSame(0, $this->entityManager->getRepository(City::class)->count(['country' => $franceId]));
+    }
+
+    /**
+     * Only an admin creates and changes cities; an employee only reads them and chooses one (decided on 03.12.2026).
+     */
+    #[DataProvider('writeOperations')]
+    public function testEmployeeCannotWriteCities(string $method): void
+    {
+        $this->databaseTool->loadFixtures([
+            EmployeeFixtures::class,
+            CountryFixtures::class,
+            CityFixtures::class,
+        ]);
+        $path = 'POST' === $method ? '/api/cities' : '/api/cities/'.$this->idOf(City::class, 'Berlin');
+        $before = $this->cityRows();
+
+        $this->client->request($method, $path, [
+            'headers' => [
+                'x-api-key' => $this->getEmployeeApiToken(),
+                'Accept' => 'application/ld+json',
+                'Content-Type' => 'PATCH' === $method ? 'application/merge-patch+json' : 'application/ld+json',
+            ],
+            'json' => ['name' => 'Bochum'],
+        ]);
+
+        $this->assertResponseStatusCodeSame(403);
+        $this->assertSame($before, $this->cityRows());
+    }
+
+    /**
+     * "berlin" and "Berlin" are the same city, so the first letter is always stored in upper case
+     * (also for an umlaut; the rest of the name stays as sent).
+     */
+    #[DataProvider('lowerCaseNames')]
+    public function testFirstLetterOfTheNameIsUpperCase(string $method, string $sent, string $stored): void
+    {
+        $this->databaseTool->loadFixtures([
+            EmployeeFixtures::class,
+            CountryFixtures::class,
+            CityFixtures::class,
+        ]);
+        $path = 'POST' === $method ? '/api/cities' : '/api/cities/'.$this->idOf(City::class, 'Berlin');
+
+        $response = $this->client->request($method, $path, [
+            'headers' => [
+                'x-api-key' => $this->getAdminApiToken(),
+                'Accept' => 'application/ld+json',
+                'Content-Type' => 'PATCH' === $method ? 'application/merge-patch+json' : 'application/ld+json',
+            ],
+            'json' => ['name' => $sent],
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSame($stored, $response->toArray()['name']);
+        $id = (int) basename($response->toArray()['@id']);
+        $this->assertSame([$stored], $this->entityManager->getConnection()->fetchFirstColumn('SELECT name FROM city WHERE id = ?', [$id]));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function lowerCaseNames(): iterable
+    {
+        yield 'post' => ['POST', 'bochum', 'Bochum'];
+        yield 'put' => ['PUT', 'bochum', 'Bochum'];
+        yield 'patch' => ['PATCH', 'bochum', 'Bochum'];
+        yield 'umlaut' => ['POST', 'überlingen', 'Überlingen'];
+        yield 'rest stays as sent' => ['POST', 'frankfurt am Main', 'Frankfurt am Main'];
     }
 
     /**
@@ -258,7 +326,7 @@ class CityTest extends ApiTestCase
             CountryFixtures::class,
             CityFixtures::class,
         ]);
-        $apiToken = $this->getEmployeeApiToken();
+        $apiToken = $this->getAdminApiToken();
 
         $this->client->request('POST', '/api/cities', [
             'headers' => [
@@ -277,5 +345,18 @@ class CityTest extends ApiTestCase
             'status' => 422,
             'detail' => 'name: This value should be of type string.',
         ]);
+    }
+
+    private function getAdminApiToken(): string
+    {
+        return EmployeeFixtures::tokenFor('admin@example.com');
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function cityRows(): array
+    {
+        return $this->entityManager->getConnection()->fetchAllAssociative('SELECT * FROM city ORDER BY id');
     }
 }
