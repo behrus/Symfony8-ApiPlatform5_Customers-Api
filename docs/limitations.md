@@ -1,0 +1,16 @@
+# Known limitations
+
+[Back to README](../README.md)
+
+This is a prototype and not meant for production. These are the open points:
+
+- **No login and no registration.** An admin creates employees, and tokens are created on the server with `app:api-token:create`. The two demo tokens are public (local use only).
+- **Tokens do not expire.** They are stored as SHA-256 hashes and shown once; an admin revokes a token with `DELETE /api/api_tokens/{id}`.
+- **Addresses inside `PUT` or `PATCH /api/customers` are ignored** (no error, and they are not part of the request schema in Swagger). This is a design decision for now: a rule is missing for what a list should mean (replace or add), and a replace deletes the existing addresses.
+- **`PUT` is not a strict replace.** `standard_put` is `false`, so `PUT` fills the stored object. With the default (`true`), `UniqueEntity` rejected a `PUT` with an unchanged email. While looking into the default, we also found a separate problem in the API Platform `5.0` development branch, in a small example project: a `PUT` on a DTO resource inserted a new row. We reported it in [api-platform/core#8892](https://github.com/api-platform/core/issues/8892) on 2026-11-27. The maintainers fixed it in [#8895](https://github.com/api-platform/core/pull/8895), which follows the fix idea we described in the issue; it was merged into the `5.0` branch on 2026-12-01 and is not in a release yet (the latest release on 2026-12-02 is 5.0.9 from 2026-11-20). The reason for `standard_put: false` is the `UniqueEntity` problem above, which is a different one; we have not tested the default again with the fix. The project runs API Platform 5.0.5.
+- **House numbers are limited to 5 characters.** `streetnumber` rejects longer values such as `12a-14` (`422`), because the database column is that short. A longer limit needs a migration.
+- **City names are not verified.** A city name only has to be non-empty, and every city is assigned to Germany, so `POST /api/cities` also accepts a city from another country. A real check would need a list of German cities or an external service.
+- **No anonymisation yet.** The email of a soft-deleted customer cannot be used again, and its addresses stay in the database (hidden from the API).
+- **Migrations are not tested with old data.** The project is not meant for production, so the migrations only run on an empty database (CI) or on a development database that holds nothing but fixtures, which `init` rebuilds on every start. An upgrade with existing data is not tested. With real data, a migration that adds `NOT NULL` or a foreign key should be tested with old data first.
+- **Failed Messenger messages are not retried automatically.** A message that still fails after the retries is stored in the `failed` transport; an admin looks at it with `messenger:failed:show` and sends it again with `messenger:failed:retry`.
+- **Request logging (dev only).** `LogRequestAndResponseEventListener` exists in the dev environment only. It writes the route, the status, the request headers (`x-api-key`, `authorization` and `cookie` are masked as `***`), the JSON request body (a `password` is masked) and the full response body to `var/log/request/` (kept for 90 days). The entries are not copied into `dev.log`. Do not use it with real data.
