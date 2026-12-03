@@ -42,7 +42,7 @@ A review of the whole project runs in separate steps, and each agent has one job
 - Four **independent reviewers** read the project, each for one area: code quality and architecture, database (schema, mapping, migrations, queries), security, and tests and coverage. They only read.
 - A **report writer** summarises the results and saves the report. It does not check code.
 
-The first run on 30 November 2026 found 30 findings (4 high, 18 medium, 8 low). Each one was handled in its own step: reproduce first, a test that fails before the fix, a fix, a proof that the test can fail (the code is broken on purpose and the test must turn red), and I review, commit and push. 24 findings are fixed as of 2 December 2026; 6 wait for my decisions. The report is not published, because it contains security details.
+The first run on 30 November 2026 found 30 findings (4 high, 18 medium, 8 low). Each one was handled in its own step: reproduce first, a test that fails before the fix, a fix, a proof that the test can fail (the code is broken on purpose and the test must turn red), and I review, commit and push. As of 3 December 2026, 29 findings are handled (fixed, or decided to leave as they are); 1 waits for my decision. The report is not published, because it contains security details.
 
 ## Examples from this project
 
