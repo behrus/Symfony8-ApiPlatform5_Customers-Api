@@ -74,7 +74,7 @@ The table of resources, operations and roles, the headers, CORS, validation rule
 
 ### Messenger with RabbitMQ
 
-`POST /api/customers` saves the customer and then sends a `CustomerCreated` message to RabbitMQ. The `worker` service takes it from the queue and calls `CustomerCreatedHandler`, which writes a log line. The request does not wait for that; the handler is a small example for the flow.
+`POST /api/customers` saves the customer and then sends a `CustomerCreated` message to RabbitMQ. The `worker` service takes it from the queue and calls `CustomerCreatedHandler`, which writes a log line. The request does not wait for that; the handler is a small example for the flow. If RabbitMQ is down, the customer is still saved (`201`), and the message is stored in the failure transport in the database, so it is not lost and can be sent again by hand.
 
 The flow as a diagram, routing, the test environment and failed messages: [docs/architecture.md](docs/architecture.md).
 
@@ -100,7 +100,7 @@ The 2026 upgrade was done together with Claude Code (started in PhpStorm and in 
 - **Refactoring:** I suggested the refactorings (for example renaming `User` to `Employee`); Claude did them in small steps with tests.
 - **Guardrails:** `.claude/settings.json` denies `git commit*`, `git push*` and reading `.env.local` for Claude. Claude suggests a commit message; I review, commit and push.
 - **Rules:** verify before changing, plan first, small steps, checks after every change.
-- **Review with subagents:** four reviewers (code, database, security, tests), a check runner and a report writer produced a report of 30 findings; 29 are handled (fixed, or decided to leave as they are), 1 waits for a decision (as of 3 December 2026). The agents are set up locally and are not part of this repository, and the report is not published.
+- **Review with subagents:** four reviewers (code, database, security, tests), a check runner and a report writer produced a report of 30 findings; all 30 are handled (fixed, or decided to leave as they are) as of 3 December 2026. The agents are set up locally and are not part of this repository, and the report is not published.
 
 Details and examples: [docs/ai-workflow.md](docs/ai-workflow.md).
 
@@ -202,7 +202,7 @@ This is a prototype, not meant for production. The main points (all of them with
 - `PUT` is not a strict replace (`standard_put: false`); not tested again with the API Platform fix yet.
 - House numbers are limited to 5 characters; city names are not verified and not unique.
 - No anonymisation of soft-deleted customers.
-- Migrations are not tested with old data; failed Messenger messages are not retried automatically.
+- Migrations are not tested with old data; failed Messenger messages are not retried automatically, and nothing alerts anyone about them.
 
 [Back to contents](#contents)
 
